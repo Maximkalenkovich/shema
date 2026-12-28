@@ -1,0 +1,53 @@
+{
+  "out": "godot/assets/characters/human/",
+  "texture_size": 2048,
+  "base": {
+    "name": "hero",
+    "phenotype": {
+      "gender": 1.0,
+      "age": 0.5,
+      "muscle": 0.6,
+      "weight": 0.45,
+      "proportions": 0.7,
+      "height": 0.6,
+      "cupsize": 0.5,
+      "firmness": 0.5,
+      "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
+    },
+    "skin_mhmat": "young_caucasian_male/young_caucasian_male.mhmat",
+    "eyes": "high-poly/high-poly.mhclo",
+    "eyebrows": "eyebrow001/eyebrow001.mhclo",
+    "eyelashes": "eyelashes01/eyelashes01.mhclo",
+    "teeth": "teeth_base/teeth_base.mhclo",
+    "tongue": "tongue01/tongue01.mhclo"
+  },
+  "skins": {
+    "light": "young_caucasian_male/young_caucasian_male.mhmat",
+    "dark": "young_african_male/young_african_male.mhmat",
+    "asian": "young_asian_male/young_asian_male.mhmat"
+  },
+  "outfits": {
+    "tshirt": ["male_casualsuit06/male_casualsuit06.mhclo", "shoes06/shoes06.mhclo"],
+    "shirt": ["male_casualsuit03/male_casualsuit03.mhclo", "shoes01/shoes01.mhclo"],
+    "jacket": ["male_casualsuit05/male_casualsuit05.mhclo", "shoes04/shoes04.mhclo"],
+    "suit": ["male_elegantsuit01/male_elegantsuit01.mhclo", "shoes04/shoes04.mhclo"]
+  },
+  "hair": {
+    "short01": "short01/short01.mhclo",
+    "short02": "short02/short02.mhclo",
+    "short04": "short04/short04.mhclo",
+    "long01": "long01/long01.mhclo"
+  },
+  "underwear": {
+    "color": [0.22, 0.24, 0.28],
+    "pieces": [
+      {
+        "bones": ["pelvis", "spine_01", "thigh_l", "thigh_r"],
+        "around": "thigh_l",
+        "below": 0.24,
+        "above": 0.1,
+        "smooth": 0.012
+      }
+    ]
+  }
+}

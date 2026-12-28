@@ -46,19 +46,20 @@ var events: Array[Dictionary] = []
 ## Переписки в «Голубе», формат чата описан в Messenger.
 var chats: Array[Dictionary] = []
 var stats := {earned_honest = 0, earned_scam = 0, people_scammed = 0, victims_lost = 0, spent = 0}
-## Пустая строка или id концовки. Пока игра бесконечная.
-var ending := ""
+## Имя, возраст, предыстория и внешность героя, формат описан в Appearance.
+var appearance := {}
 var rng := RandomNumberGenerator.new()
 var next_message_id := 1
 
 
-static func create(seed_value: int) -> GameState:
+static func create(seed_value: int, hero := {}) -> GameState:
 	var state := GameState.new()
 	state.rng.seed = seed_value
+	state.appearance = Appearance.normalized(hero)
 	Messenger.start_dialog(state, Messenger.contact_chat(state, "mama"), "mama_intro")
 	Messenger.start_dialog(state, Messenger.contact_chat(state, "vitek"), "vitek_intro")
 	Feeds.populate(state)
-	state.add_event("info", "Съёмная комната, 3 000 ₽ на карте и большие планы.")
+	Appearance.start(state)
 	return state
 
 
@@ -117,6 +118,14 @@ func pick(items: PackedStringArray) -> String:
 	return items[rng.randi_range(0, items.size() - 1)]
 
 
+## Дробь в целое случайно: 2,3 → 3 с вероятностью 30 %, иначе 2.
+func round_random(value: float) -> int:
+	var whole := floori(value)
+	if rng.randf() < value - whole:
+		whole += 1
+	return whole
+
+
 func to_dict() -> Dictionary:
 	var data := {}
 	for key in _saved_fields():
@@ -143,37 +152,24 @@ static func from_dict(data: Dictionary) -> GameState:
 				state.set(key, str(value))
 			TYPE_PACKED_STRING_ARRAY:
 				state.set(key, PackedStringArray(value))
-			TYPE_DICTIONARY:
+			TYPE_DICTIONARY when key == "stats":
 				for stat: String in state.stats:
 					state.stats[stat] = int(value.get(stat, 0))
+			TYPE_DICTIONARY:
+				state.set(key, value)
 			TYPE_ARRAY:
 				var items: Array[Dictionary] = []
 				for item: Dictionary in value:
-					items.append(_normalized(item))
+					items.append(_integers(item.duplicate(true)))
 				state.set(key, items)
-	if not data.has("minutes") and data.has("day"):
-		state.minutes = _day_start(data.day)
-	if not data.has("chats") and data.has("messages"):
-		Messenger.import_legacy(state, data.messages.map(_normalized))
-	if state.channel_created and state.channel_name == "":
-		state.channel_name = Channel.DEFAULT_NAME
-	if state.channels.is_empty():
-		Feeds.populate(state)
+	state.appearance = Appearance.normalized(state.appearance)
 	state.rng.seed = int(data.get("rng_seed", "1"))
 	state.rng.state = int(data.get("rng_state", str(state.rng.state)))
 	return state
 
 
-## JSON возвращает числа как float; старые сохранения хранили день вместо минуты.
-static func _normalized(item: Dictionary) -> Dictionary:
-	var result: Dictionary = _integers(item.duplicate(true))
-	if result.has("day"):
-		result.minute = _day_start(result.day)
-		result.erase("day")
-	return result
-
-
-## Внутри списков все числа целые: минуты, просмотры, счётчики.
+## JSON возвращает числа как float, а внутри списков все числа целые:
+## минуты, просмотры, счётчики.
 static func _integers(value: Variant) -> Variant:
 	match typeof(value):
 		TYPE_FLOAT:
@@ -185,10 +181,6 @@ static func _integers(value: Variant) -> Variant:
 			for index in value.size():
 				value[index] = _integers(value[index])
 	return value
-
-
-static func _day_start(day_number: Variant) -> int:
-	return (int(day_number) - 1) * MINUTES_PER_DAY + START_MINUTE
 
 
 func _saved_fields() -> PackedStringArray:
@@ -227,6 +219,6 @@ func _saved_fields() -> PackedStringArray:
 		"events",
 		"chats",
 		"stats",
-		"ending",
 		"next_message_id",
+		"appearance",
 	]

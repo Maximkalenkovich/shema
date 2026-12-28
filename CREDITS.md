@@ -12,6 +12,8 @@
 | City Kit (Roads) | Kenney | https://kenney.nl/assets/city-kit-roads | `art/vendor/kenney/city-kit-roads` |
 | Car Kit | Kenney | https://kenney.nl/assets/car-kit | `art/vendor/kenney/car-kit` |
 | Furniture Kit | Kenney | https://kenney.nl/assets/furniture-kit | `art/vendor/kenney/furniture-kit` |
+| Universal Animation Library [Standard] | Quaternius | https://quaternius.itch.io/universal-animation-library | `godot/assets/characters/quaternius` |
+| MakeHuman system assets (базовая модель, кожа, глаза, одежда, обувь, причёски); сборка через MPFB 2 | MakeHuman Community | https://static.makehumancommunity.org/assets/assetdownload.html | `godot/assets/characters/human` |
 | Текстуры: decrepit_wallpaper, herringbone_parquet, old_linoleum_flooring_01, square_tiled_wall, white_plaster_rough_01, wood_cabinet_worn_long, quatrefoil_jacquard_fabric, fabric_pattern_07 | Poly Haven | https://polyhaven.com/textures | `art/vendor/polyhaven` |
 
 Лицензия CC0: http://creativecommons.org/publicdomain/zero/1.0/

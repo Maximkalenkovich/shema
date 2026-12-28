@@ -30,12 +30,12 @@ const DURATIONS := {
 	register_business = 30,
 	unblock_card = 30,
 	spend = 60,
+	call_escort = Escort.MINUTES,
+	visit_escort = Escort.MINUTES,
 }
 
 
 static func apply(state: GameState, action: Dictionary) -> String:
-	if state.ending != "":
-		return "Игра окончена. Начни новую."
 	var type: String = action.get("type", "")
 	var error := _run(state, type, action)
 	if error != "":
@@ -66,6 +66,8 @@ static func _run(state: GameState, type: String, action: Dictionary) -> String:
 		"register_business": _register_business,
 		"unblock_card": _unblock_card,
 		"spend": _spend.bind(action.get("place_id", "")),
+		"call_escort": Escort.call_home.bind(action.get("companion_id", "")),
+		"visit_escort": Escort.visit.bind(action.get("companion_id", "")),
 		"reply": Messenger.reply.bind(action.get("chat_id", ""), int(action.get("index", -1))),
 		"read_chat": Messenger.read_chat.bind(action.get("chat_id", "")),
 	}
@@ -131,10 +133,9 @@ static func _eat(state: GameState) -> String:
 static func _order_food(state: GameState) -> String:
 	if state.card_blocked:
 		return "Карта заблокирована: доставка не принимает оплату."
-	if state.money < GROCERIES_PRICE:
-		return "Не хватает денег: нужно %s." % Economy.format_rub(GROCERIES_PRICE)
-	state.money -= GROCERIES_PRICE
-	state.stats.spent += GROCERIES_PRICE
+	var error := Economy.pay(state, GROCERIES_PRICE)
+	if error != "":
+		return error
 	state.groceries += GROCERIES_PORTIONS
 	state.add_event(
 		"info", "Курьер привёз продукты: +%d порции в холодильник." % GROCERIES_PORTIONS
@@ -147,10 +148,9 @@ static func _register_business(state: GameState) -> String:
 		return "ИП уже зарегистрировано."
 	if state.location != OKNO:
 		return "ИП оформляют в МФЦ «Единое окно». Доберись туда по карте."
-	if state.money < BUSINESS_FEE:
-		return "Госпошлина %s: не хватает денег." % Economy.format_rub(BUSINESS_FEE)
-	state.money -= BUSINESS_FEE
-	state.stats.spent += BUSINESS_FEE
+	var error := Economy.pay(state, BUSINESS_FEE, "Госпошлина %s: не хватает денег.")
+	if error != "":
+		return error
 	state.business_registered = true
 	state.add_event(
 		"good", "МФЦ «Единое окно»: ИП зарегистрировано. Доход через ИП меньше пугает банк."
@@ -163,12 +163,10 @@ static func _unblock_card(state: GameState) -> String:
 		return "Карта и так работает."
 	if not state.business_registered:
 		return "«Копилка» требует документы о доходе. Сначала зарегистрируй ИП в «Едином окне»."
-	if state.money < UNBLOCK_FEE:
-		return (
-			"Юрист берёт %s за разблокировку: не хватает денег." % Economy.format_rub(UNBLOCK_FEE)
-		)
-	state.money -= UNBLOCK_FEE
-	state.stats.spent += UNBLOCK_FEE
+	var refusal := "Юрист берёт %s за разблокировку: не хватает денег."
+	var error := Economy.pay(state, UNBLOCK_FEE, refusal)
+	if error != "":
+		return error
 	state.card_blocked = false
 	state.add_event("good", "Юрист отнёс документы, «Копилка» разблокировала карту.")
 	return ""
@@ -184,10 +182,9 @@ static func _spend(state: GameState, place_id: String) -> String:
 		return "%s не здесь. Доберись туда по карте." % place.name
 	if place.once and place_id in state.owned:
 		return "Уже куплено."
-	if state.money < place.price:
-		return "Не хватает денег: нужно %s." % Economy.format_rub(place.price)
-	state.money -= place.price
-	state.stats.spent += place.price
+	var error := Economy.pay(state, place.price)
+	if error != "":
+		return error
 	state.health += place.health
 	state.satiety += place.satiety
 	state.energy += place.energy

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#191739"/><stop offset=".55" stop-color="#734473"/><stop offset="1" stop-color="#ff9873"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="1" y2=".6">
+      <stop stop-color="#25182f"/><stop offset=".62" stop-color="#843649"/><stop offset="1" stop-color="#30152e"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#ed735a"/><stop offset="1" stop-color="#ffe39d"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffad69" stop-opacity=".72"/><stop offset="1" stop-color="#ed5151" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#120f23"/><stop offset=".17" stop-color="#120f23" stop-opacity="0"/>
+      <stop offset=".83" stop-color="#120f23" stop-opacity="0"/><stop offset="1" stop-color="#120f23"/>
+    </linearGradient>
+    <pattern id="windows" width="44" height="68" patternUnits="userSpaceOnUse">
+      <path fill="#ffb777" d="M3 4h9v14H3zM21 31h9v14h-9z"/>
+      <path fill="#b078a1" d="M21 4h9v14h-9z"/>
+    </pattern>
+    <path id="city" d="M0 670V432h120v60h70V354h35v-20h30v20h28v139h54V410h63v65h27v-90h56v-87h25v-25h4v25h24v87h40v164h62v121Z"/>
+    <path id="star" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9" fill="#ffefbf"/>
+  </defs>
+
+  <!-- Сумерки за окном -->
+  <path fill="url(#wall)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#sky)" d="M0 0h1000v680H0z"/>
+  <circle cx="339" cy="218" r="210" fill="url(#halo)"/>
+  <circle cx="339" cy="218" r="78" fill="#ffe5b3"/>
+  <path fill="#d78b97" d="M174 259q39-24 102-14 66-29 136 1l87 7-127 5-56 11zM315 286l194-8 63 6-150 5z"/>
+  <use href="#star" x="224" y="123"/><use href="#star" x="478" y="162"/>
+  <use href="#star" x="404" y="73"/><use href="#star" x="133" y="275"/>
+  <path fill="#744067" d="M0 547h90V379h68v110h135v-72h58v155h81V455h120v185H0z"/>
+  <use href="#city" fill="#39264f"/><use href="#city" fill="url(#windows)" opacity=".5"/>
+  <path fill="#201931" d="M0 538h89v-73h46v60h87v-30h121v83h166V442h105v240H0z"/>
+  <path fill="#161731" d="M136 0h19v675h-19zM537 0h20v680h-20zM0 620h610v57H0z"/>
+  <path fill="#cd697d" d="M155 0h3v620h-3zM0 619h585v4H0z"/>
+  <path fill="#371c39" d="M0 0h170Q153 245 53 454l62 340H0zM1030 0h206q-137 393-99 805H909Z"/>
+  <path fill="#54203b" d="M1034 0h75q-42 292 2 624l-107 18zM74 0h52Q118 238 33 411Z"/>
+  <path fill="#9b394b" d="M1141 0q-32 260 6 552-55-287-6-552"/>
+  <!-- Светильник и спинка дивана -->
+  <circle cx="1345" cy="424" r="397" fill="url(#halo)"/>
+  <path fill="#3b1935" d="M1334 475h22v232h-22z"/>
+  <path fill="#ec8767" d="M1351 493h4v196h-4z"/>
+  <path fill="url(#shade)" d="M1242 297q103-17 206 0l64 193q-162 28-334 0z"/>
+  <path fill="#a73e47" opacity=".36" d="M1242 297l-64 193 92 8 22-205zM1448 297l64 193-64 6-34-202z"/>
+  <ellipse cx="1345" cy="490" rx="167" ry="13" fill="#ffeab0"/>
+  <path fill="#2a152e" d="M0 707q289-92 580-19l478-14q319-87 542 2v324H0z"/>
+  <path fill="#6d263d" d="M0 744q305-110 577-35l547-13q204-77 476 5v299H0z"/>
+  <path fill="#421c38" d="M0 825l250-57 187 232H0zM1091 1000l253-282 256 50v232z"/>
+  <path fill="none" stroke="#b34b52" stroke-width="5" d="M28 821l223-58 169 216m712-3 210-259 250 44"/>
+  <path fill="url(#edge)" d="M0 0h1600v1000H0z"/>
+
+  <!-- Волосы и поднятая за голову рука -->
+  <path fill="#28142a" d="M602 718Q501 657 563 474q42-121 36-226Q600 40 785 40q192-4 212 213 2 114 76 236 62 139-5 242z"/>
+  <path fill="#64253a" d="M572 624q-17-53 50-205 24-76 16-176l55 169zM917 222q22 119 119 327l-66 57z"/>
+  <path fill="#dc766e" stroke="#421936" stroke-width="5" d="M965 450q55-108 159-206L948 140l-66-54 14-48q41-5 91 26l241 122q58 31 17 96l-200 245z"/>
+  <path fill="#ffb17e" d="M927 42q28 4 58 24l241 123q39 22 32 56-14-28-54-35l-76 13-152-104z"/>
+  <path fill="#a93e56" d="M1124 244l41-10-41 30q-46 48-79 135l-59 19z"/>
+  <path fill="#301329" d="M850 51q104-3 143 104 37 86 6 190l-65-127z"/>
+  <path fill="#f79873" d="M948 65q-21-20-99-30l-61 9q-16 7-3 14l63 4 82 59z"/>
+  <path fill="none" stroke="#ab4553" stroke-width="4" stroke-linecap="round" d="M809 49l48 2 40 13m-62 1 28 2 37 17"/>
+
+  <!-- Фигура: плоские цветовые пятна и контур -->
+  <path fill="#f29a80" stroke="#421936" stroke-width="5" d="M725 296q16 86-54 98l-89 20q-65 17-69 104l-43 277q-25 57-120 215h120q101-102 132-214l33-162q41 100 23 183l-57 183h443q-94-174-74-268l27-125q11-64 61-113l187-212q40-52-43-69l-78 31q-95 91-139 123-23 21-71 24-63-7-59-111z"/>
+  <path fill="#dc766e" d="M1244 281q20-28 9-60l-55-12-77 33q-70 76-116 112l-22 34q108-20 187-101l-115 208z"/>
+  <path fill="#a93e56" d="M1124 244l41-10-41 30-88 66z"/>
+  <path fill="#c35461" d="M727 300q5 50-14 68l75 77 56-52-33-33 20-64zM636 570q-32 98-59 204l-31 56q-18 70-142 180h66q101-102 132-214l33-162 15 47z"/>
+  <path fill="#ffcc93" d="M368 1000l113-201 41-291q9-71 62-90l97-20-90 35q-48 24-52 91l-42 280zM1012 351l-62 40-55 22 72-11z"/>
+  <path fill="#ce5e62" d="M980 448q-59 76-53 219-25 148 5 254l-44 79h153q-95-183-73-281l29-112q8-55 50-101z"/>
+  <path fill="#e07a70" d="M641 628q43 90 13 209l-45 145 89-99q-27-102 10-186l87-31z"/>
+  <path fill="none" stroke="#bb4d59" stroke-width="6" stroke-linecap="round" d="M654 438q52 17 99 14m87 1q46-12 79-31m-135 439q8 14-1 24"/>
+  <path fill="#b84b59" d="M627 610q46 112 167 24 108 111 197-29l-19 70-92 27-86-43q-115 88-161-16z"/>
+  <path fill="#f29a80" d="M650 474q-62 77-24 151 67 90 168 2 99 98 186 5 40-66-24-158z"/>
+  <path fill="#dc6e6b" d="M620 598q36 72 136 48-107 58-136-48m190 39q117 68 180-50-11 81-95 88-45-2-85-38"/>
+  <path fill="none" stroke="#95344c" stroke-width="4" stroke-linecap="round" d="M628 537q-41 94 50 125 49 11 94-16m33-78q-17 35-1 58m22 24q77 48 142-10 42-37 11-108"/>
+  <path fill="#ffbd92" d="M651 515q30-24 76-6-53-4-88 40zM850 513q41-26 78-6-40-3-89 28z"/>
+  <g fill="#c85860">
+    <ellipse cx="679" cy="588" rx="17" ry="14"/><ellipse cx="906" cy="586" rx="18" ry="15"/>
+  </g>
+  <path fill="#983549" d="M672 589q6-13 13-1-5 9-13 1m227-2q7-13 14-1-6 10-14 1"/>
+  <path fill="#8e1e40" d="M626 914q204 64 379-4l52 90H580z"/>
+  <path fill="none" stroke="#f5756d" stroke-width="4" d="M623 925q197 66 390-4"/>
+
+  <!-- Лицо -->
+  <g transform="rotate(-7 790 214)">
+    <path fill="#ffac88" stroke="#481632" stroke-width="4" d="M665 185Q650 89 776 86q129 1 126 112l-23 92q-9 37-88 81-24 10-47-10-77-59-75-119z"/>
+    <path fill="#e27a70" d="M801 119q71 45 52 136-3 59-59 112 77-32 88-85l19-88-71-74z"/>
+    <path fill="#f59377" stroke="#ac4253" stroke-width="4" d="M873 219q31-32 36 2 0 54-38 57"/>
+    <path fill="#38142c" d="M648 269q-45-154 51-192 56-55 138-23 118 30 87 190l-29-30q-61-17-109-96-44 54-113 71l-3 76z"/>
+    <path fill="#70283c" d="M637 213Q630 45 784 74q-79 11-118 87 47-53 101-60-95 45-130 112m161-128q104 3 113 111-27-61-89-85z"/>
+    <path fill="#eb7964" d="M642 165q17-99 121-98-88 18-121 98m179-81q55 5 72 53-24-37-72-53"/>
+    <path fill="#49172e" d="M679 211q25-31 66 0-36-13-66 0m108-3q39-31 70-5-32-10-70 5"/>
+    <path fill="#fff2d4" d="M685 232q23-20 57 5-29 17-57-5m105 3q28-28 60-12-18 24-60 12"/>
+    <path fill="#673044" d="M700 227q-4 18 15 17 15-4 9-17zm103-2q-4 18 15 15 14-4 8-20z"/>
+    <g fill="#220f29">
+      <circle cx="712" cy="234" r="7"/><circle cx="815" cy="230" r="7"/>
+      <path d="M676 221q20 8 29 1 17-1 37 15-27-12-51-2zm113 14q19-23 43-18 12 2 26-8l-12 15q-24-7-57 11"/>
+    </g>
+    <g fill="#fff3d1">
+      <circle cx="715" cy="231" r="2.9"/><circle cx="818" cy="227" r="3"/>
+    </g>
+    <path fill="#da6963" d="M758 231l-16 43 17 7-5-8z"/>
+    <path fill="none" stroke="#8e3945" stroke-linecap="round" stroke-width="3" d="M744 275l7 4m13 0 7-3"/>
+    <path fill="#a8244b" d="M727 301l26-6 9 3 10-4 31 3q-37 52-76 4"/>
+    <path fill="#fa7674" d="M738 306q30 7 56-3-30 34-56 3"/>
+    <path fill="#fff2d0" d="M737 302l54-2q-24 10-54 2"/>
+    <circle cx="888" cy="273" r="8" fill="#ffda88"/>
+    <path fill="none" stroke="#ffca70" stroke-width="4" d="M888 279q-25 35 0 34 20-1 0-34z"/>
+  </g>
+  <path fill="#371429" d="M638 185q11 114 44 165 42 76-10 157 20-67-13-113-70-86-21-209M905 145q86 125 11 244-24 40-10 79-48-56 3-149 40-89-4-174"/>
+  <path fill="#a7414b" d="M632 243q5 78 42 133l15 49q-59-95-57-182m328-12q-4 80-44 142 23-63 44-142"/>
+</svg>

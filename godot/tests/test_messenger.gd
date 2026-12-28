@@ -8,6 +8,16 @@ func test_new_game_starts_with_two_dialogs() -> void:
 	check(not Messenger.replies(Messenger.find_chat(state, "mama")).is_empty(), "мама ждёт ответа")
 
 
+func test_dialog_effects_are_fields() -> void:
+	var state := GameState.create(1)
+	var numbers := [TYPE_INT, TYPE_FLOAT]
+	for dialog_id: String in Content.get_instance().dialogs:
+		for answer: Dictionary in Content.get_instance().dialogs[dialog_id].replies:
+			for key: String in answer.get("effects", {}):
+				var known := state.stats.has(key) or typeof(state.get(key)) in numbers
+				check(known, "%s: поле %s есть в GameState" % [dialog_id, key])
+
+
 func test_reply_applies_effects_and_closes_dialog() -> void:
 	var state := GameState.create(1)
 	var before := state.money
@@ -31,6 +41,23 @@ func test_reply_needs_money() -> void:
 	state.money = 500
 	check(Actions.apply(state, {type = "reply", chat_id = "mama", index = 0}) != "", "нет денег")
 	check(not Messenger.replies(mama).is_empty(), "вопрос остался")
+
+
+func test_fan_vip_follows_vip_rules() -> void:
+	var state := GameState.create(1)
+	Actions.apply(state, {type = "create_channel", name = "Ставки Деда"})
+	var fan := Messenger.stranger_chat(state, "Фанат", "🤑")
+	Messenger.start_dialog(state, fan, "fan", "Ты лучший!")
+	var sell := {type = "reply", chat_id = fan.id, index = 1}
+	state.card_blocked = true
+	check(Actions.apply(state, sell) != "", "карта заблокирована")
+	state.card_blocked = false
+	var money := state.money
+	check_eq(Actions.apply(state, sell), "", "продал")
+	check_eq(state.money, money + Channel.VIP_PRICE, "выручка по цене VIP")
+	check_eq(state.pending_vip, 1, "покупатель пожалуется")
+	check_eq(state.last_vip_day, state.day(), "лимит на сегодня израсходован")
+	check(Actions.apply(state, {type = "sell_vip"}) != "", "второй продажи сегодня нет")
 
 
 func test_vip_victims_write_and_can_be_blocked() -> void:
@@ -63,16 +90,3 @@ func test_chats_survive_save() -> void:
 	check_eq(chat.messages.size(), 3, "переписка на месте")
 	check_eq(typeof(chat.messages[0].minute), TYPE_INT, "минуты целые")
 	check_eq(Messenger.unread_count(restored), 1, "мама всё ещё не прочитана")
-
-
-func test_legacy_messages_become_chats() -> void:
-	var data := GameState.create(1).to_dict()
-	data.erase("chats")
-	data.messages = [
-		{id = 1, day = 1, from = "Мама", text = "Привет", read = true},
-		{id = 2, day = 2, from = "Серёга_77", text = "Верни деньги", read = false},
-	]
-	var state := GameState.from_dict(JSON.parse_string(JSON.stringify(data)))
-	check_eq(state.chats.size(), 2, "два чата")
-	check_eq(Messenger.unread_count(state), 1, "одно непрочитанное")
-	check_eq(state.chats[0].avatar, "👩", "мама узнана")

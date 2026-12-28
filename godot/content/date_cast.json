@@ -1,0 +1,44 @@
+{
+  "dir": "res://assets/characters/human/",
+  "animations": {
+    "file": "res://assets/characters/quaternius/UAL1_Standard.glb",
+    "idle": "Idle",
+    "dance": "Dance",
+    "sit": "Sitting_Idle"
+  },
+  "people": {
+    "alisa": {
+      "body": "alisa_evening.glb",
+      "tints": {"Skin": "#efdbd5"},
+      "undressed": {
+        "body": "alisa_underwear.glb",
+        "textures": {"SkinUnderwear": "alisa_skin_light.png"},
+        "tints": {"SkinUnderwear": "#efdbd5"}
+      },
+      "undress_3d": true,
+      "undress_reply": "Да, я хочу. Дай я сама…",
+      "illustration": {
+        "portrait": "res://assets/characters/illustrations/alisa_night.svg",
+        "top": "res://assets/characters/illustrations/alisa_top.svg",
+        "reply": "Да, я хочу. Дай я сама…"
+      },
+      "lines": {
+        "dance": [
+          "Музыку сделай громче. Соседи всё равно тебя не любят.",
+          "Не отводи взгляд. Сегодня можно смотреть.",
+          "Ближе? Я и сама собиралась."
+        ],
+        "show": [
+          "Сиди. Руки на колени, прогнозист.",
+          "Этот танец только для тебя. Угадаешь, чем закончится?",
+          "У тебя пульс слышно отсюда."
+        ],
+        "close": [
+          "Подвинься… Нет, не туда. Ко мне.",
+          "Ты тёплый. И наконец-то молчишь.",
+          "Выключи свет."
+        ]
+      }
+    }
+  }
+}

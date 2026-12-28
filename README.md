@@ -1,13 +1,21 @@
 # Схема
 
-Сатирический симулятор карьеры 18+ для Steam. Описание и правила — в `docs/GAME_PROMPT.md`.
+Сатирический симулятор карьеры 18+ для Steam.
 
-- `godot/` — игра на Godot 4.7 (GDScript).
-- `tools/blender/` — скрипты, которые собирают карту города и интерьеры.
-- `art/` — исходники Blender и сторонние ассеты (лицензии — в `CREDITS.md`).
+- `docs/GAME_PROMPT.md` — геймдизайн и правила игры.
+- `docs/ARCHITECTURE.md` — устройство кода: слои, папки, поток данных, как добавить фичу.
+- `CREDITS.md` — сторонние ассеты и лицензии.
 
-Тесты логики:
+## Папки
+
+- `godot/` — игра на Godot 4.7 (GDScript): `scripts/` код, `content/` JSON с контентом,
+  `assets/` готовые модели и текстуры, `tests/` автотесты.
+- `tools/blender/` — генераторы ассетов: карта города, квартира, персонажи (MakeHuman).
+- `art/` — исходники: `.blend`, описания персонажей, сторонние наборы.
+
+## Запуск
 
 ```
-godot --headless --path godot --script res://tests/run_tests.gd
+godot --path godot                                                 # игра
+godot --headless --path godot --script res://tests/run_tests.gd   # тесты логики
 ```

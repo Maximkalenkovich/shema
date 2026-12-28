@@ -1,6 +1,8 @@
 class_name Content
 extends RefCounted
-## Контент игры из JSON: места, здания на карте, шаблоны сообщений и диалоги.
+## Контент игры из godot/content/*.json: места, здания, сообщения, диалоги, посты,
+## эскорт и редактор героя. Загружается один раз (get_instance) и дальше только читается.
+## Внешность для свиданий (date_cast.json) читает DateScene.
 
 const CONTENT_DIR := "res://content/"
 const BUILDING_KINDS: PackedStringArray = ["home", "work", "venue", "landmark"]
@@ -14,10 +16,14 @@ var complaints: PackedStringArray = []
 var fans: PackedStringArray = []
 ## id → {name, avatar}.
 var contacts := {}
-## id → {text?, replies: [{text, answer?, effects?, block?}]}.
+## id → {text?, replies: [{text, answer?, effects?, block?, offer?, sell_vip?}]}.
 var dialogs := {}
 ## Шаблоны постов, реакций, комментариев и чужих каналов из content/posts.json.
 var posts := {}
+## Агентство: {name, building, nights, companions: [{id, name, age, description, price, status}]}.
+var escort := {}
+## Редактор героя: параметры внешности и предыстории, формат описан в Appearance.
+var character := {}
 
 
 static func get_instance() -> Content:
@@ -36,6 +42,13 @@ func building(id: String) -> Dictionary:
 
 func place(id: String) -> Dictionary:
 	for item in places:
+		if item.id == id:
+			return item
+	return {}
+
+
+func companion(id: String) -> Dictionary:
+	for item: Dictionary in escort.companions:
 		if item.id == id:
 			return item
 	return {}
@@ -82,6 +95,41 @@ func _load() -> void:
 	contacts = talk.contacts
 	dialogs = talk.dialogs
 	posts = _read("posts.json")
+	_load_escort()
+	character = _read("character.json")
+	assert(
+		int(character.age.min) >= Escort.MIN_AGE,
+		"content/character.json: герой младше %d" % Escort.MIN_AGE
+	)
+
+
+func _load_escort() -> void:
+	var agency: Dictionary = _read("escort.json")
+	var companions: Array[Dictionary] = []
+	for raw: Dictionary in agency.companions:
+		assert(
+			int(raw.age) >= Escort.MIN_AGE,
+			"content/escort.json: %s младше %d" % [raw.name, Escort.MIN_AGE]
+		)
+		(
+			companions
+			. append(
+				{
+					id = str(raw.id),
+					name = str(raw.name),
+					age = int(raw.age),
+					description = str(raw.description),
+					price = int(raw.price),
+					status = int(raw.status),
+				}
+			)
+		)
+	escort = {
+		name = str(agency.name),
+		building = str(agency.building),
+		nights = PackedStringArray(agency.nights),
+		companions = companions,
+	}
 
 
 static func _read(file: String) -> Variant:

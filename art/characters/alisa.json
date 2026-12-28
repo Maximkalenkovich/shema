@@ -1,0 +1,70 @@
+{
+  "out": "godot/assets/characters/human/",
+  "texture_size": 2048,
+  "base": {
+    "name": "alisa",
+    "phenotype": {
+      "gender": 0.0,
+      "age": 0.5,
+      "muscle": 0.5,
+      "weight": 0.45,
+      "proportions": 0.75,
+      "height": 0.5,
+      "cupsize": 0.71,
+      "firmness": 0.66,
+      "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
+    },
+    "skin_mhmat": "young_caucasian_female/young_caucasian_female.mhmat",
+    "eyes": "high-poly/high-poly.mhclo",
+    "eyebrows": "eyebrow010/eyebrow010.mhclo",
+    "eyelashes": "eyelashes02/eyelashes02.mhclo",
+    "teeth": "teeth_base/teeth_base.mhclo",
+    "tongue": "tongue01/tongue01.mhclo",
+    "hair": "long01/long01.mhclo",
+    "targets": [
+      {"target": "l-eye-scale-incr", "value": 0.12},
+      {"target": "r-eye-scale-incr", "value": 0.12},
+      {"target": "l-cheek-bones-incr", "value": 0.18},
+      {"target": "r-cheek-bones-incr", "value": 0.18},
+      {"target": "chin-width-decr", "value": 0.16},
+      {"target": "mouth-upperlip-volume-incr", "value": 0.24},
+      {"target": "mouth-lowerlip-volume-incr", "value": 0.14},
+      {"target": "nipple-point-decr", "value": 1.0},
+      {"target": "nipple-size-decr", "value": 1.0}
+    ]
+  },
+  "outfits": {
+    "evening": [
+      "female_elegantsuit01/female_elegantsuit01.mhclo",
+      "shoes03/shoes03.mhclo"
+    ]
+  },
+  "skins": {
+    "light": "young_caucasian_female/young_caucasian_female.mhmat"
+  },
+  "underwear": {
+    "color": [0.34, 0.045, 0.115],
+    "pieces": [
+      {
+        "bones": ["pelvis", "spine_01", "thigh_l", "thigh_r"],
+        "around": "thigh_l",
+        "below": 0.12,
+        "above": 0.06,
+        "smooth": 0.012
+      },
+      {
+        "bones": ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"],
+        "around": "spine_03",
+        "below": 0.05,
+        "above": 0.185,
+        "smooth": 0.012,
+        "top": {
+          "strap_offset": 0.088,
+          "strap_width": 0.023,
+          "neck_drop": 0.033,
+          "side_drop": 0.063
+        }
+      }
+    ]
+  }
+}

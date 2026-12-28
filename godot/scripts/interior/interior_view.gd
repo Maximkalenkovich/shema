@@ -1,7 +1,10 @@
 class_name InteriorView
 extends Node3D
-## Интерьер от первого лица из glb, собранного в tools/blender.
-## Свойства объектов приходят в extras: proxy, collider, interact, spawn, unlit, lightmapScale.
+## Интерьер из glb, собранного в tools/blender. Вид от первого лица: если передана внешность
+## героя, камера стоит в его глазах и, опустив взгляд, видно своё тело. Шея с головой сжаты
+## в точку у воротника, а причёска не надета, чтобы камера не смотрела изнутри черепа.
+## Свойства объектов приходят в extras: proxy, collider, interact, spawn, lightmapScale.
+## Видимое без lightmapScale (двор и дома за окном) рисуется без освещения.
 
 signal target_changed(id: String)
 signal interacted(id: String)
@@ -13,23 +16,49 @@ const WALK_SPEED := 2.4
 const RUN_SPEED := 4.2
 const MOUSE_SENSITIVITY := 0.0022
 const MAX_PITCH := PI / 2 - 0.05
+## Ниже взгляд упирается в вырез воротника, где спрятана шея.
+const MIN_PITCH := -1.2
 const REACH := 2.3
 const SKY := Color("c4d8ec")
 const EXPOSURE := 1.1
 const LAYER_SOLID := 1
 const LAYER_INTERACT := 2
+const DOOR_ID := "door"
+const GUEST_FROM_DOOR := 0.6
+const GUEST_DISTANCE := 1.5
+const STEP_BACK_STEP := 0.1
+const SOFA_PROXY := "proxy_loungeSofa"
+const NECK_BONE := "neck_01"
+const HIDDEN_NECK := 0.001
+## Глаза относительно основания шеи, в метрах.
+const EYE_ABOVE_NECK := 0.19
+const EYE_FORWARD := 0.08
+const MOTIONS := "res://assets/characters/quaternius/UAL1_Standard.glb"
+const IDLE := "Idle"
+const WALK := "Walk"
+const RUN := "Jog_Fwd"
 
 var target := ""
 var _model_path: String
 var _lightmap_path: String
+var _hero_look: Dictionary
+var _avatar: Actor
+var _motion := ""
 var _player := CharacterBody3D.new()
+var _pivot := Node3D.new()
 var _camera := Camera3D.new()
+var _player_shape := CollisionShape3D.new()
 var _pitch := 0.0
+var _door := Vector3.ZERO
+var _proxies: Dictionary[String, AABB] = {}
+var _cinematic := false
 
 
-func _init(model_path: String, lightmap_path: String) -> void:
+## hero_look — Appearance.look; без него тела не видно, камера на высоте EYE_HEIGHT.
+func _init(model_path: String, lightmap_path: String, hero_look := {}) -> void:
 	_model_path = model_path
 	_lightmap_path = lightmap_path
+	_hero_look = hero_look
 
 
 func _ready() -> void:
@@ -40,7 +69,33 @@ func _ready() -> void:
 	for node in model.find_children("*", "", true, false):
 		_setup_node(node, lightmap)
 	_add_environment()
+	if not _hero_look.is_empty():
+		_avatar = make_avatar(_hero_look)
+		add_child(_avatar)
+		_sync_avatar()
+		_set_motion(IDLE)
 	capture()
+
+
+## Тело героя для вида из его глаз: без причёски, шея с головой спрятаны.
+static func make_avatar(look: Dictionary) -> Actor:
+	var avatar := DateScene.make_actor(look, DateScene.HERO_HEIGHT)
+	var no_parts: Array[String] = []
+	avatar.parts = no_parts
+	avatar.bone_scales[NECK_BONE] = HIDDEN_NECK
+	return avatar
+
+
+## Где глаза у тела из make_avatar; Vector3.INF, если у модели нет шеи.
+static func eyes_of(avatar: Actor, forward: Vector3) -> Vector3:
+	var neck := avatar.bone_global_position(NECK_BONE)
+	if neck == Vector3.INF:
+		return Vector3.INF
+	return neck + Vector3.UP * EYE_ABOVE_NECK + forward * EYE_FORWARD
+
+
+func _process(_delta: float) -> void:
+	_place_eyes()
 
 
 func _exit_tree() -> void:
@@ -69,39 +124,128 @@ func release() -> void:
 	capture_changed.emit(false)
 
 
+## Гостья заходит в квартиру и встаёт у двери, герой и она поворачиваются друг к другу.
+func show_guest(cast: Dictionary) -> Actor:
+	var guest := DateScene.make_actor(cast.guest, DateScene.GUEST_HEIGHT)
+	guest.play(cast.animations, cast.idle)
+	var inward := Vector3(_player.position.x, 0, _player.position.z) - _door
+	if inward.length() < 0.01:
+		inward = Vector3.BACK
+	inward = inward.normalized()
+	guest.position = _door + inward * GUEST_FROM_DOOR
+	add_child(guest)
+	_step_back(guest.position, inward)
+	guest.look_at(_player.position, Vector3.UP, true)
+	_player.look_at(guest.position, Vector3.UP)
+	_pitch = 0.0
+	_pivot.rotation.x = 0.0
+	_sync_avatar()
+	_set_motion(IDLE)
+	return guest
+
+
+## Герой отходит от гостьи, чтобы она была видна целиком, но только на свободное место:
+## внутри мебели капсула застревает и герой больше не может ходить.
+func _step_back(guest_position: Vector3, inward: Vector3) -> void:
+	var current := _player.position.distance_to(guest_position)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _player_shape.shape
+	query.collision_mask = LAYER_SOLID
+	var space := get_world_3d().direct_space_state
+	var distance := GUEST_DISTANCE
+	while distance > current:
+		var spot := guest_position + inward * distance
+		query.transform = Transform3D(Basis(), spot + _player_shape.position)
+		if space.intersect_shape(query, 1).is_empty():
+			_player.position = spot
+			return
+		distance -= STEP_BACK_STEP
+
+
+## Кат-сцена свидания: герой не ходит и не взаимодействует, смотрит камерой сцены.
+func start_date(cast: Dictionary) -> DateScene:
+	var date := DateScene.new(cast, _proxies.get(SOFA_PROXY, AABB()))
+	add_child(date)
+	_cinematic = true
+	_set_target("")
+	if _avatar != null:
+		_avatar.visible = false
+	return date
+
+
+func end_date(date: DateScene) -> void:
+	date.queue_free()
+	_cinematic = false
+	if _avatar != null:
+		_avatar.visible = true
+	_camera.make_current()
+
+
+## Герой стоит там же, где капсула игрока, и смотрит туда же, куда камера.
+func _sync_avatar() -> void:
+	if _avatar == null:
+		return
+	_avatar.position = _player.position
+	_avatar.rotation.y = _player.rotation.y + PI
+
+
+## Глаза следуют за шеей в анимации: при ходьбе и наклонах камера не уходит внутрь тела.
+func _place_eyes() -> void:
+	var forward := -_player.global_basis.z
+	var eyes := eyes_of(_avatar, forward) if _avatar != null else Vector3.INF
+	if eyes == Vector3.INF:
+		_pivot.position = Vector3.UP * EYE_HEIGHT
+	else:
+		_pivot.global_position = eyes
+
+
+func _set_motion(motion: String) -> void:
+	if _avatar != null and motion != _motion:
+		_motion = motion
+		_avatar.play(MOTIONS, motion)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_captured():
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			capture()
 		return
+	if _cinematic:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_player.rotate_y(-motion.relative.x * MOUSE_SENSITIVITY)
-		_pitch = clampf(_pitch - motion.relative.y * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH)
-		_camera.rotation.x = _pitch
+		_pitch = clampf(_pitch - motion.relative.y * MOUSE_SENSITIVITY, MIN_PITCH, MAX_PITCH)
+		_pivot.rotation.x = _pitch
 	elif event.is_action_pressed("ui_cancel"):
 		release()
 	else:
 		var key := event as InputEventKey
-		if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_E:
-			if target != "":
-				interacted.emit(target)
+		if key == null or not key.pressed or key.echo:
+			return
+		if key.physical_keycode == KEY_E and target != "":
+			interacted.emit(target)
 
 
 func _physics_process(_delta: float) -> void:
-	if not is_captured():
+	if _cinematic or not is_captured():
 		_player.velocity = Vector3.ZERO
+		_set_motion(IDLE)
 		return
 	var input := Vector2(
 		_axis([KEY_D, KEY_RIGHT]) - _axis([KEY_A, KEY_LEFT]),
 		_axis([KEY_S, KEY_DOWN]) - _axis([KEY_W, KEY_UP])
 	)
-	var speed := RUN_SPEED if Input.is_physical_key_pressed(KEY_SHIFT) else WALK_SPEED
-	var direction := _player.basis * Vector3(input.x, 0, input.y)
-	_player.velocity = direction.normalized() * speed if input != Vector2.ZERO else Vector3.ZERO
+	var running := Input.is_physical_key_pressed(KEY_SHIFT)
+	var speed := RUN_SPEED if running else WALK_SPEED
+	var direction := (_player.basis * Vector3(input.x, 0, input.y)).normalized()
+	var moving := input != Vector2.ZERO
+	_player.velocity = direction * speed if moving else Vector3.ZERO
 	_player.move_and_slide()
 	_player.position.y = 0.0
+	_sync_avatar()
+	_set_motion((RUN if running else WALK) if moving else IDLE)
 	_update_target()
 
 
@@ -112,13 +256,17 @@ static func _axis(keys: Array[Key]) -> float:
 	return 0.0
 
 
+## Луч идёт из глаз по прицелу на длину вытянутой руки.
 func _update_target() -> void:
 	var from := _camera.global_position
 	var query := PhysicsRayQueryParameters3D.create(
 		from, from - _camera.global_basis.z * REACH, LAYER_SOLID | LAYER_INTERACT
 	)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	_set_target(hit.collider.get_meta("interact", "") if not hit.is_empty() else "")
+	if hit.is_empty():
+		_set_target("")
+	else:
+		_set_target(hit.collider.get_meta("interact", ""))
 
 
 func _set_target(id: String) -> void:
@@ -175,6 +323,8 @@ static func _boost(color: Color, factor: float) -> Color:
 
 func _add_proxy_body(proxy: MeshInstance3D, extras: Dictionary) -> void:
 	proxy.visible = false
+	var box := proxy.global_transform * proxy.get_aabb()
+	_proxies[String(proxy.name)] = box
 	var layers := 0
 	if extras.get("collider", false):
 		layers |= LAYER_SOLID
@@ -182,7 +332,6 @@ func _add_proxy_body(proxy: MeshInstance3D, extras: Dictionary) -> void:
 		layers |= LAYER_INTERACT
 	if layers == 0:
 		return
-	var box := proxy.global_transform * proxy.get_aabb()
 	var shape := BoxShape3D.new()
 	shape.size = box.size
 	var collision := CollisionShape3D.new()
@@ -194,23 +343,25 @@ func _add_proxy_body(proxy: MeshInstance3D, extras: Dictionary) -> void:
 	body.set_meta("interact", extras.get("interact", ""))
 	body.add_child(collision)
 	add_child(body)
+	if extras.get("interact", "") == DOOR_ID:
+		_door = Vector3(box.get_center().x, 0, box.get_center().z)
 
 
 func _add_player() -> void:
 	var shape := CapsuleShape3D.new()
 	shape.radius = PLAYER_RADIUS
 	shape.height = 1.5
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	collision.position.y = 0.95
-	_player.add_child(collision)
+	_player_shape.shape = shape
+	_player_shape.position.y = 0.95
+	_player.add_child(_player_shape)
 	_player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	_player.collision_layer = 0
 	_player.collision_mask = LAYER_SOLID
-	_camera.position.y = EYE_HEIGHT
 	_camera.fov = 70
 	_camera.near = 0.05
-	_player.add_child(_camera)
+	_pivot.position = Vector3.UP * EYE_HEIGHT
+	_player.add_child(_pivot)
+	_pivot.add_child(_camera)
 	add_child(_player)
 	_camera.make_current()
 

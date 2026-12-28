@@ -58,8 +58,7 @@ static func _on_hour(state: GameState) -> void:
 
 
 static func _hospital(state: GameState) -> void:
-	state.money -= HOSPITAL_BILL
-	state.stats.spent += HOSPITAL_BILL
+	Economy.charge(state, HOSPITAL_BILL)
 	state.health = 40
 	state.satiety = 60
 	state.energy = 60

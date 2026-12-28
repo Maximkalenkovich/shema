@@ -12,9 +12,11 @@ func test_channel_name_is_validated() -> void:
 
 func test_drafts_are_filled() -> void:
 	var state := GameState.create(5)
+	var rng_state := state.rng.state
 	for kind in Posts.KINDS:
-		var text := Posts.draft(state, kind)
+		var text := Posts.draft(kind)
 		check(text != "" and not text.contains("{"), "черновик %s заполнен" % kind)
+	check_eq(state.rng.state, rng_state, "черновики не сдвигают генератор партии")
 
 
 func test_post_gathers_views_reactions_and_comments() -> void:
@@ -26,7 +28,7 @@ func test_post_gathers_views_reactions_and_comments() -> void:
 		World.advance(state, 60)
 	var post: Dictionary = state.posts[0]
 	check(post.views > 0, "просмотры идут")
-	check(Posts.reaction_total(post) > 0, "реакции ставят")
+	check(not post.reactions.is_empty(), "реакции ставят")
 	check(not post.comments.is_empty(), "комментируют")
 	check(post.views <= state.audience, "просмотров не больше подписчиков")
 
@@ -107,16 +109,19 @@ func test_admin_offer_arrives_once_and_works() -> void:
 	state.money = 100_000
 	var chat := _wait_offer(state)
 	check(not chat.is_empty(), "админ написал")
+	if chat.is_empty():
+		return
 	var chats := state.chats.size()
 	for _i in 300:
 		Feeds._maybe_offer(state)
 	check_eq(state.chats.size(), chats, "пока не ответил, новых офферов нет")
 	var hype := state.hype
+	var dialog: String = chat.dialog
 	check_eq(Actions.apply(state, {type = "reply", chat_id = chat.id, index = 0}), "", "согласился")
-	if state.ad_hours_left == 0:
-		check(state.hype > hype, "взаимопиар дал хайп")
-	else:
+	if dialog == "ad_offer":
 		check_eq(state.ad_hours_left, Channel.AD_HOURS, "реклама по скидке")
+	else:
+		check(state.hype > hype, "взаимопиар дал хайп")
 	var partner := Feeds.find(state, chat.channel_id)
 	check(partner.posts[-1].text.contains("Ставки Деда"), "партнёр запостил нас")
 
@@ -135,5 +140,4 @@ func _channel() -> GameState:
 	Actions.apply(state, {type = "create_channel", name = "Ставки Деда"})
 	state.audience = 2_000
 	state.reputation = 30
-	state.minutes += Channel.POST_COOLDOWN
 	return state

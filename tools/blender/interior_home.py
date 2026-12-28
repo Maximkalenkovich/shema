@@ -1,4 +1,4 @@
-"""Собирает квартиру героя, запекает свет и экспортирует её для вида от первого лица.
+"""Собирает квартиру героя, запекает свет и экспортирует её в игру (godot/assets/interiors).
 
 Собрать с нуля, запечь свет, сохранить art/interiors/home.blend и выгрузить игру:
     blender -b --factory-startup --python tools/blender/interior_home.py
@@ -13,7 +13,8 @@
 Видимая статика объединена в объект room со второй UV (Lightmap) под запечённый свет.
 Игровая логика живёт в невидимых коробках (proxy) с пользовательскими свойствами:
     collider — препятствие; interact — id предмета (bed, laptop, fridge, door);
-    spawn — где герой появляется и куда смотрит; unlit — объект за окном без освещения.
+    spawn — где герой появляется и куда смотрит.
+Объекты вне room (двор и дома за окном) не запекаются, игра рисует их без освещения.
 
 Модели: Kenney Furniture Kit и City Kit, текстуры: Poly Haven (всё CC0, см. CREDITS.md).
 """
@@ -400,10 +401,9 @@ def build_furniture(furniture, mats):
 
 def build_outside(furniture, mats):
     """Двор и соседний дом за окном: только для вида, без запечённого света."""
-    box("yard", -60, DEPTH + 1, -13, WIDTH + 60, DEPTH + 70, -12, mats["grass"], collection=EXTRA)["unlit"] = True
+    box("yard", -60, DEPTH + 1, -13, WIDTH + 60, DEPTH + 70, -12, mats["grass"], collection=EXTRA)
     for x, model in ((-6, "building-k"), (18, "building-e")):
-        root = place(furniture, model, x, DEPTH + 34, 180, z=-12, scale=16, folder=CITY_KIT, collection=EXTRA)
-        root["unlit"] = True
+        place(furniture, model, x, DEPTH + 34, 180, z=-12, scale=16, folder=CITY_KIT, collection=EXTRA)
 
 
 # ---------- свет и запекание ----------

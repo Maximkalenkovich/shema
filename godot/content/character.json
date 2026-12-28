@@ -1,0 +1,149 @@
+{
+  "dir": "res://assets/characters/human/",
+  "body": "hero_tshirt.glb",
+  "undressed_body": "hero_underwear.glb",
+  "preview": {"file": "res://assets/characters/quaternius/UAL1_Standard.glb", "clip": "Idle"},
+  "name": "Макс",
+  "age": {"min": 21, "max": 60, "default": 24},
+  "sliders": [
+    {
+      "id": "height",
+      "label": "Рост",
+      "kind": "height",
+      "unit": "м",
+      "min": 1.6,
+      "max": 2.0,
+      "default": 1.8,
+      "step": 0.01
+    },
+    {
+      "id": "shoulders",
+      "label": "Ширина плеч",
+      "kind": "offset",
+      "bones": ["upperarm_l", "upperarm_r"],
+      "min": 0.85,
+      "max": 1.2,
+      "default": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "torso",
+      "label": "Длина торса",
+      "kind": "offset",
+      "bones": ["spine_02", "spine_03"],
+      "min": 0.9,
+      "max": 1.12,
+      "default": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "legs",
+      "label": "Длина ног",
+      "kind": "offset",
+      "bones": ["calf_l", "calf_r", "foot_l", "foot_r"],
+      "motion": true,
+      "min": 0.9,
+      "max": 1.1,
+      "default": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "neck",
+      "label": "Шея",
+      "kind": "offset",
+      "bones": ["head"],
+      "min": 0.8,
+      "max": 1.4,
+      "default": 1.0,
+      "step": 0.01
+    },
+    {
+      "id": "head",
+      "label": "Размер головы",
+      "kind": "scale",
+      "bones": ["head"],
+      "min": 0.9,
+      "max": 1.12,
+      "default": 1.0,
+      "step": 0.01
+    }
+  ],
+  "choices": [
+    {
+      "id": "skin",
+      "label": "Кожа",
+      "options": [
+        {
+          "label": "Светлая",
+          "textures": {"Skin": "hero_skin_light.png", "SkinUnderwear": "hero_skin_light.png"}
+        },
+        {
+          "label": "Смуглая",
+          "textures": {"Skin": "hero_skin_asian.png", "SkinUnderwear": "hero_skin_asian.png"}
+        },
+        {
+          "label": "Тёмная",
+          "textures": {"Skin": "hero_skin_dark.png", "SkinUnderwear": "hero_skin_dark.png"}
+        }
+      ]
+    },
+    {
+      "id": "hair",
+      "label": "Причёска",
+      "options": [
+        {"label": "Короткая", "parts": ["hair_short02.glb"]},
+        {"label": "С чёлкой", "parts": ["hair_short01.glb"]},
+        {"label": "Зачёс", "parts": ["hair_short04.glb"]},
+        {"label": "Длинные", "parts": ["hair_long01.glb"]},
+        {"label": "Лысый"}
+      ]
+    },
+    {
+      "id": "hair_color",
+      "label": "Цвет волос",
+      "default": 1,
+      "options": [
+        {"label": "Чёрный", "tints": {"Hair": "#3a3230"}},
+        {"label": "Тёмно-русый", "tints": {"Hair": "#6a5444"}},
+        {"label": "Каштановый", "tints": {"Hair": "#8b5a38"}},
+        {"label": "Рыжий", "tints": {"Hair": "#c0683a"}},
+        {"label": "Блонд", "tints": {"Hair": "#f0d49a"}},
+        {"label": "Седой", "tints": {"Hair": "#c8c8c8"}}
+      ]
+    },
+    {
+      "id": "outfit",
+      "label": "Одежда",
+      "clothing": true,
+      "options": [
+        {"label": "Футболка", "body": "hero_tshirt.glb"},
+        {"label": "Рубашка", "body": "hero_shirt.glb"},
+        {"label": "Куртка", "body": "hero_jacket.glb"},
+        {"label": "Костюм", "body": "hero_suit.glb"}
+      ]
+    }
+  ],
+  "backstories": [
+    {
+      "id": "student",
+      "label": "Вчерашний студент",
+      "description": "Общага позади, на карте копейки, зато никто тебя не знает и не ищет.",
+      "intro": "Съёмная комната, 3 000 ₽ на карте и большие планы.",
+      "start": {"money": 3000, "reputation": 10, "status": 0, "heat": 0, "conscience": 10}
+    },
+    {
+      "id": "office",
+      "label": "Уволенный менеджер",
+      "description": "Сократили с выходным пособием. Умеешь красиво рисовать отчёты — пригодится.",
+      "intro": "Выходное пособие — 20 000 ₽. Осталось придумать, во что его вложить.",
+      "start": {"money": 20000, "reputation": 20, "status": 2, "heat": 0, "energy": 70.0}
+    },
+    {
+      "id": "golden",
+      "label": "Сын чиновника",
+      "description": "Папа помог деньгами и понтами, но налоговая следит за семьёй давно.",
+      "intro": "Папа перевёл 60 000 ₽ «на первое время». Налоговая тоже в курсе.",
+      "start": {"money": 60000, "reputation": 5, "status": 10, "heat": 20, "conscience": -10}
+    }
+  ]
+}

@@ -20,6 +20,7 @@ func test_rent_is_charged_weekly() -> void:
 	World.advance(state, 60)
 	check_eq(state.day(), 8, "восьмой день")
 	check_eq(state.money, before - Economy.RENT, "аренда списана")
+	check_eq(state.stats.spent, Economy.RENT, "аренда в тратах")
 
 
 func test_game_never_ends_by_itself() -> void:
@@ -27,5 +28,6 @@ func test_game_never_ends_by_itself() -> void:
 	state.money = 2_000_000
 	state.heat = 100
 	World.advance(state, 40 * GameState.MINUTES_PER_DAY)
-	check_eq(state.ending, "", "концовок нет")
 	check(state.day() > 30, "время идёт дальше 30 дней")
+	var travel := {type = "travel", building_id = Actions.COURIER_HUB}
+	check_eq(Actions.apply(state, travel), "", "действия работают")
