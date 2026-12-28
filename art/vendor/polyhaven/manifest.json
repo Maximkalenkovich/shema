@@ -1,0 +1,71 @@
+{
+    "decrepit_wallpaper":  {
+                               "size_mm":  [
+                                               2500,
+                                               2500
+                                           ],
+                               "color":  "decrepit_wallpaper_diff_2k.jpg",
+                               "normal":  "decrepit_wallpaper_nor_gl_2k.jpg",
+                               "roughness":  "decrepit_wallpaper_rough_2k.jpg"
+                           },
+    "fabric_pattern_07":  {
+                              "size_mm":  [
+                                              400.00000596046448,
+                                              400.00003576278687
+                                          ],
+                              "color":  "fabric_pattern_07_col_1_1k.jpg",
+                              "normal":  "fabric_pattern_07_nor_gl_1k.jpg"
+                          },
+    "herringbone_parquet":  {
+                                "size_mm":  [
+                                                3400.0000953674316,
+                                                3400.0000953674316
+                                            ],
+                                "color":  "herringbone_parquet_diff_2k.jpg",
+                                "normal":  "herringbone_parquet_nor_gl_2k.jpg",
+                                "roughness":  "herringbone_parquet_rough_2k.jpg"
+                            },
+    "old_linoleum_flooring_01":  {
+                                     "size_mm":  [
+                                                     1990.0001287460327,
+                                                     1990.0001287460327
+                                                 ],
+                                     "color":  "old_linoleum_flooring_01_diff_1k.jpg",
+                                     "normal":  "old_linoleum_flooring_01_nor_gl_1k.jpg",
+                                     "roughness":  "old_linoleum_flooring_01_rough_1k.jpg"
+                                 },
+    "quatrefoil_jacquard_fabric":  {
+                                       "size_mm":  [
+                                                       280.11855714681565,
+                                                       283.80000591278076
+                                                   ],
+                                       "color":  "quatrefoil_jacquard_fabric_diff_1k.jpg",
+                                       "normal":  "quatrefoil_jacquard_fabric_nor_gl_1k.jpg"
+                                   },
+    "square_tiled_wall":  {
+                              "size_mm":  [
+                                              2000,
+                                              2000
+                                          ],
+                              "color":  "square_tiled_wall_diff_1k.jpg",
+                              "normal":  "square_tiled_wall_nor_gl_1k.jpg",
+                              "roughness":  "square_tiled_wall_rough_1k.jpg"
+                          },
+    "white_plaster_rough_01":  {
+                                   "size_mm":  [
+                                                   1000,
+                                                   1000
+                                               ],
+                                   "color":  "white_plaster_rough_01_diff_1k.jpg",
+                                   "normal":  "white_plaster_rough_01_nor_gl_1k.jpg"
+                               },
+    "wood_cabinet_worn_long":  {
+                                   "size_mm":  [
+                                                   1000,
+                                                   500
+                                               ],
+                                   "color":  "wood_cabinet_worn_long_diff_1k.jpg",
+                                   "normal":  "wood_cabinet_worn_long_nor_gl_1k.jpg",
+                                   "roughness":  "wood_cabinet_worn_long_rough_1k.jpg"
+                               }
+}

@@ -1,0 +1,166 @@
+{
+  "grid": {
+    "cols": 9,
+    "rows": 7,
+    "block": 24,
+    "road": 6
+  },
+  "districts": [
+    {
+      "id": "outskirts",
+      "name": "Окраина",
+      "style": "panel",
+      "cols": [0, 5],
+      "rows": [0, 1]
+    },
+    {
+      "id": "industrial",
+      "name": "Промзона",
+      "style": "industrial",
+      "cols": [6, 8],
+      "rows": [0, 2]
+    },
+    {
+      "id": "center",
+      "name": "Центр",
+      "style": "center",
+      "cols": [0, 5],
+      "rows": [2, 6]
+    },
+    {
+      "id": "city",
+      "name": "Сити",
+      "style": "towers",
+      "cols": [6, 8],
+      "rows": [3, 6]
+    }
+  ],
+  "parks": [
+    [0, 4],
+    [1, 3],
+    [4, 5],
+    [2, 6]
+  ],
+  "buildings": [
+    {
+      "id": "home",
+      "name": "Хрущёвка на Окраине",
+      "icon": "🏠",
+      "kind": "home",
+      "description": "Съёмная комната: кровать, холодильник и ноутбук на табуретке.",
+      "places": [],
+      "block": [1, 0],
+      "lot": [0, 0, 2, 1],
+      "model": "city-kit-commercial/building-k",
+      "tint": "#f2d3b3"
+    },
+    {
+      "id": "courier",
+      "name": "Склад «Голодного»",
+      "icon": "🛵",
+      "kind": "work",
+      "description": "Точка выдачи заказов. Честная смена курьером.",
+      "places": [],
+      "block": [7, 0],
+      "lot": [0, 0, 2, 2],
+      "model": "city-kit-industrial/building-r",
+      "tint": "#ffd0a8"
+    },
+    {
+      "id": "shawarma",
+      "name": "Шаурма «Вертел»",
+      "icon": "🌯",
+      "kind": "venue",
+      "description": "Ларёк у остановки. Дёшево и сытно.",
+      "places": ["shawarma"],
+      "block": [2, 1],
+      "lot": [0, 0, 1, 1],
+      "model": "city-kit-commercial/building-c",
+      "tint": "#ffe7a3"
+    },
+    {
+      "id": "bar",
+      "name": "Бар «Стакан»",
+      "icon": "🍸",
+      "kind": "venue",
+      "description": "Подвальный бар, где все обсуждают, как разбогатеют.",
+      "places": ["bar"],
+      "block": [1, 2],
+      "lot": [1, 0, 1, 1],
+      "model": "city-kit-commercial/building-h",
+      "tint": "#f0b8a0"
+    },
+    {
+      "id": "okno",
+      "name": "МФЦ «Единое окно»",
+      "icon": "🏛️",
+      "kind": "landmark",
+      "description": "Очереди, талончики и бланки. Здесь оформляют ИП и лицензии.",
+      "places": [],
+      "block": [3, 2],
+      "lot": [0, 0, 2, 1],
+      "model": "city-kit-commercial/building-e",
+      "tint": "#d9d2ff"
+    },
+    {
+      "id": "club",
+      "name": "Клуб «Неон»",
+      "icon": "🪩",
+      "kind": "venue",
+      "description": "VIP-столы, бенгальские огни и тяжёлое утро.",
+      "places": ["club"],
+      "block": [2, 3],
+      "lot": [0, 0, 2, 1],
+      "model": "city-kit-commercial/building-j",
+      "tint": "#d6b8ff"
+    },
+    {
+      "id": "restaurant",
+      "name": "Ресторан «Икра»",
+      "icon": "🍽️",
+      "kind": "venue",
+      "description": "Панорамные окна и тарелки для «Глянца».",
+      "places": ["restaurant"],
+      "block": [3, 4],
+      "lot": [0, 1, 1, 1],
+      "model": "city-kit-commercial/building-g",
+      "tint": "#ffe0b0"
+    },
+    {
+      "id": "mall",
+      "name": "ТЦ «Галерея Понтов»",
+      "icon": "🛍️",
+      "kind": "venue",
+      "description": "Бутики пародийных брендов и часы, которые видно с первого взгляда.",
+      "places": ["sneakers", "watch"],
+      "block": [5, 3],
+      "lot": [0, 0, 2, 2],
+      "model": "city-kit-commercial/building-n",
+      "tint": "#ffd6e8"
+    },
+    {
+      "id": "autosalon",
+      "name": "Автосалон «Тачки»",
+      "icon": "🚗",
+      "kind": "venue",
+      "description": "Стеклянный салон с подержанными машинами «как новые».",
+      "places": ["car"],
+      "block": [6, 2],
+      "lot": [0, 0, 2, 1],
+      "model": "city-kit-industrial/building-s",
+      "tint": "#cfe3ff"
+    },
+    {
+      "id": "bank",
+      "name": "Банк «Копилка»",
+      "icon": "🐷",
+      "kind": "landmark",
+      "description": "Стеклянная башня банка. Блокировки и переводы — в приложении.",
+      "places": [],
+      "block": [7, 4],
+      "lot": [0, 0, 2, 2],
+      "model": "city-kit-commercial/building-skyscraper-d",
+      "tint": "#c8f0d8"
+    }
+  ]
+}

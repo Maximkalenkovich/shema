@@ -1,0 +1,86 @@
+[
+  {
+    "id": "shawarma",
+    "name": "Шаурма «Вертел»",
+    "description": "Сытно, дёшево, без понтов.",
+    "price": 350,
+    "health": 0,
+    "satiety": 45,
+    "energy": 0,
+    "status": 0,
+    "heat": 0,
+    "once": false
+  },
+  {
+    "id": "bar",
+    "name": "Бар «Стакан»",
+    "description": "Пара коктейлей и разговоры о том, как все разбогатеют.",
+    "price": 2500,
+    "health": -3,
+    "satiety": 10,
+    "energy": -10,
+    "status": 1,
+    "heat": 0,
+    "once": false
+  },
+  {
+    "id": "restaurant",
+    "name": "Ресторан «Икра»",
+    "description": "Фото тарелки уходит в «Глянец», подписчики верят в успех.",
+    "price": 18000,
+    "health": 5,
+    "satiety": 60,
+    "energy": 0,
+    "status": 5,
+    "heat": 0,
+    "once": false
+  },
+  {
+    "id": "club",
+    "name": "Клуб «Неон»",
+    "description": "VIP-стол, бутылка с бенгальским огнём, утром болит голова.",
+    "price": 12000,
+    "health": -8,
+    "satiety": 5,
+    "energy": -30,
+    "status": 4,
+    "heat": 1,
+    "once": false
+  },
+  {
+    "id": "sneakers",
+    "name": "Бутик «Баланс Яго»",
+    "description": "Кроссовки, которые стоят как три месяца аренды.",
+    "price": 25000,
+    "health": 0,
+    "satiety": 0,
+    "energy": 0,
+    "status": 6,
+    "heat": 0,
+    "once": true
+  },
+  {
+    "id": "watch",
+    "name": "Часы «Ролекс-Плекс»",
+    "description": "Блестят так, что в кадре видно с первого взгляда.",
+    "price": 120000,
+    "health": 0,
+    "satiety": 0,
+    "energy": 0,
+    "status": 15,
+    "heat": 2,
+    "once": true
+  },
+  {
+    "id": "car",
+    "name": "Автосалон: «Ласточка» с пробегом",
+    "description": "Чёрная, тонированная, кредит не нужен.",
+    "price": 350000,
+    "health": 0,
+    "satiety": 0,
+    "energy": 0,
+    "status": 25,
+    "heat": 3,
+    "once": true
+  }
+]

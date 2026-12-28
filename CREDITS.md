@@ -1,0 +1,17 @@
+# Сторонние ассеты
+
+Все ассеты ниже распространяются по лицензии CC0 1.0 (общественное достояние):
+можно использовать в коммерческой игре, менять и не указывать автора.
+Оригинальные файлы лицензий лежат рядом с моделями.
+
+| Набор | Автор | Источник | Где лежит |
+|---|---|---|---|
+| City Kit (Commercial) 2.1 | Kenney | https://kenney.nl/assets/city-kit-commercial | `art/vendor/kenney/city-kit-commercial` |
+| City Kit (Suburban) | Kenney | https://kenney.nl/assets/city-kit-suburban | `art/vendor/kenney/city-kit-suburban` |
+| City Kit (Industrial) | Kenney | https://kenney.nl/assets/city-kit-industrial | `art/vendor/kenney/city-kit-industrial` |
+| City Kit (Roads) | Kenney | https://kenney.nl/assets/city-kit-roads | `art/vendor/kenney/city-kit-roads` |
+| Car Kit | Kenney | https://kenney.nl/assets/car-kit | `art/vendor/kenney/car-kit` |
+| Furniture Kit | Kenney | https://kenney.nl/assets/furniture-kit | `art/vendor/kenney/furniture-kit` |
+| Текстуры: decrepit_wallpaper, herringbone_parquet, old_linoleum_flooring_01, square_tiled_wall, white_plaster_rough_01, wood_cabinet_worn_long, quatrefoil_jacquard_fabric, fabric_pattern_07 | Poly Haven | https://polyhaven.com/textures | `art/vendor/polyhaven` |
+
+Лицензия CC0: http://creativecommons.org/publicdomain/zero/1.0/
