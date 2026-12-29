@@ -1,0 +1,222 @@
+{
+  "sofa": {
+    "file": "models/sofa.glb",
+    "size_m": [
+      1.84,
+      0.82,
+      0.86
+    ],
+    "polygons": 448,
+    "kb": 514
+  },
+  "nightstand": {
+    "file": "models/nightstand.glb",
+    "size_m": [
+      0.56,
+      0.51,
+      0.6
+    ],
+    "polygons": 252,
+    "kb": 269
+  },
+  "desk": {
+    "file": "models/desk.glb",
+    "size_m": [
+      1.4,
+      0.72,
+      0.85
+    ],
+    "polygons": 354,
+    "kb": 281
+  },
+  "chair": {
+    "file": "models/chair.glb",
+    "size_m": [
+      0.44,
+      0.44,
+      0.88
+    ],
+    "polygons": 180,
+    "kb": 487
+  },
+  "tv_console": {
+    "file": "models/tv_console.glb",
+    "size_m": [
+      1.24,
+      0.51,
+      0.58
+    ],
+    "polygons": 252,
+    "kb": 269
+  },
+  "tv": {
+    "file": "models/tv.glb",
+    "size_m": [
+      0.56,
+      0.428,
+      0.713
+    ],
+    "polygons": 182,
+    "kb": 27
+  },
+  "laptop": {
+    "file": "models/laptop.glb",
+    "size_m": [
+      0.36,
+      0.26,
+      0.25
+    ],
+    "polygons": 66,
+    "kb": 9
+  },
+  "table_lamp": {
+    "file": "models/table_lamp.glb",
+    "size_m": [
+      0.22,
+      0.22,
+      0.38
+    ],
+    "polygons": 54,
+    "kb": 9
+  },
+  "desk_lamp": {
+    "file": "models/desk_lamp.glb",
+    "size_m": [
+      0.283,
+      0.15,
+      0.37
+    ],
+    "polygons": 84,
+    "kb": 13
+  },
+  "ceiling_lamp": {
+    "file": "models/ceiling_lamp.glb",
+    "size_m": [
+      0.32,
+      0.32,
+      0.32
+    ],
+    "polygons": 58,
+    "kb": 10
+  },
+  "fridge": {
+    "file": "models/fridge.glb",
+    "size_m": [
+      0.69,
+      0.735,
+      1.85
+    ],
+    "polygons": 306,
+    "kb": 40
+  },
+  "kitchen_sink": {
+    "file": "models/kitchen_sink.glb",
+    "size_m": [
+      0.8,
+      0.63,
+      1.06
+    ],
+    "polygons": 258,
+    "kb": 269
+  },
+  "kitchen_cabinet": {
+    "file": "models/kitchen_cabinet.glb",
+    "size_m": [
+      0.8,
+      0.63,
+      0.86
+    ],
+    "polygons": 180,
+    "kb": 260
+  },
+  "kitchen_stove": {
+    "file": "models/kitchen_stove.glb",
+    "size_m": [
+      0.64,
+      0.645,
+      0.885
+    ],
+    "polygons": 270,
+    "kb": 38
+  },
+  "kitchen_upper": {
+    "file": "models/kitchen_upper.glb",
+    "size_m": [
+      0.8,
+      0.39,
+      0.68
+    ],
+    "polygons": 150,
+    "kb": 256
+  },
+  "trashcan": {
+    "file": "models/trashcan.glb",
+    "size_m": [
+      0.325,
+      0.33,
+      0.45
+    ],
+    "polygons": 40,
+    "kb": 7
+  },
+  "rack": {
+    "file": "models/rack.glb",
+    "size_m": [
+      0.756,
+      0.396,
+      1.65
+    ],
+    "polygons": 144,
+    "kb": 255
+  },
+  "potted_plant": {
+    "file": "models/potted_plant.glb",
+    "size_m": [
+      0.2,
+      0.2,
+      0.47
+    ],
+    "polygons": 342,
+    "kb": 26
+  },
+  "cardboard_box": {
+    "file": "models/cardboard_box.glb",
+    "size_m": [
+      0.4,
+      0.36,
+      0.32
+    ],
+    "polygons": 30,
+    "kb": 4
+  },
+  "door": {
+    "file": "models/door.glb",
+    "size_m": [
+      0.92,
+      0.15,
+      1.92
+    ],
+    "polygons": 120,
+    "kb": 15
+  },
+  "rug": {
+    "file": "models/rug.glb",
+    "size_m": [
+      1.9,
+      2.7,
+      0.014
+    ],
+    "polygons": 30,
+    "kb": 235
+  },
+  "doormat": {
+    "file": "models/doormat.glb",
+    "size_m": [
+      0.84,
+      0.52,
+      0.014
+    ],
+    "polygons": 30,
+    "kb": 4
+  }
+}

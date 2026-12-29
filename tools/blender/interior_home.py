@@ -21,7 +21,9 @@
 
 import json
 import math
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 import bmesh
@@ -29,9 +31,14 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import furniture_gen
+
 ROOT = Path(__file__).resolve().parents[2]
 FURNITURE = ROOT / "art" / "vendor" / "kenney" / "furniture-kit"
 CITY_KIT = ROOT / "art" / "vendor" / "kenney" / "city-kit-commercial"
+PH_MODELS = ROOT / "art" / "vendor" / "polyhaven"
+LIB_MODELS = ROOT / "art" / "library" / "models"
 POLYHAVEN = ROOT / "art" / "vendor" / "polyhaven"
 BLEND_PATH = ROOT / "art" / "interiors" / "home.blend"
 OUT_DIR = ROOT / "godot" / "assets" / "interiors"
@@ -42,11 +49,12 @@ ROOM = "room"
 STATIC = "Static"
 PROXIES = "Proxies"
 EXTRA = "Extra"
+MOVABLE = "Movable"
 
 SCALE = 1.9
 WIDTH = 4 * SCALE
 DEPTH = 3 * SCALE
-HEIGHT = 2.5
+HEIGHT = 2.9
 WALL = 0.15
 GAP = 0.1
 KITCHEN_X = WIDTH - SCALE
@@ -145,6 +153,11 @@ def materials() -> dict:
         "doormat": flat("doormat", "#5e4f40", 1.0),
         "door": flat("door", "#5a3a28", 0.55),
         "lamp": flat("lamp", "#fff1d6", 0.5, emission=2.5),
+        "curtain": flat("curtain", "#6e5648", 0.95),
+        "wallcarpet": flat("wallcarpet", "#722f36", 0.95),
+        "frame": flat("frame", "#3a271c", 0.55),
+        "poster_a": flat("poster_a", "#354a5c", 0.7),
+        "poster_b": flat("poster_b", "#7c4a38", 0.7),
         "glass": glass(),
         "grass": flat("grass", "#6f8c58", 1.0),
     }
@@ -222,6 +235,60 @@ class Furniture:
         _, low, high = self.get(name)
         return (high.z - low.z) * SCALE
 
+    def get_gen(self, kind: str):
+        """Процедурная мебель из furniture_gen: уже в метрах с нашими PBR-материалами."""
+        key = f"gen:{kind}"
+        if key not in self.cache:
+            mesh = furniture_gen.BUILDERS[kind](self.mats)
+            points = [v.co for v in mesh.vertices]
+            low = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+            high = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+            self.cache[key] = ([(mesh, Matrix.Identity(4))], low, high)
+        return self.cache[key]
+
+    def height_gen(self, kind: str) -> float:
+        _, low, high = self.get_gen(kind)
+        return high.z - low.z
+
+    def get_lib(self, model_name: str):
+        """Модель из нашей библиотеки art/library/models/*.glb (уже в метрах с PBR)."""
+        key = f"lib:{model_name}"
+        if key not in self.cache:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=str(LIB_MODELS / f"{model_name}.glb"))
+            merge_copies(bpy.data.images)
+            merge_copies(bpy.data.materials)
+            imported = [obj for obj in bpy.data.objects if obj not in before]
+            bpy.context.view_layer.update()
+            parts = [(obj.data, obj.matrix_world.copy()) for obj in imported if obj.type == "MESH"]
+            points = [matrix @ v.co for data, matrix in parts for v in data.vertices]
+            low = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+            high = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+            for obj in imported:
+                bpy.data.objects.remove(obj, do_unlink=True)
+            self.cache[key] = (parts, low, high)
+        return self.cache[key]
+
+
+def merge_copies(datablocks) -> None:
+    """Одинаковые карты и материалы из разных glb (имя.001, имя.002) сводятся к одному экземпляру."""
+    for block in list(datablocks):
+        base = re.sub(r"\.\d{3}$", "", block.name)
+        original = datablocks.get(base)
+        if original is not None and original is not block:
+            block.user_remap(original)
+            datablocks.remove(block)
+
+
+def place_prop(furniture, model, name, x, y, z, rotation=0, mass=0.5, lib=True, **extras):
+    """Предмет с физикой: игра делает из него RigidBody3D, в карту света он не попадает."""
+    put = place_lib if lib else place_gen
+    root = put(furniture, model, name, x, y, rotation, z=z, collection=MOVABLE)
+    root["physics"] = mass
+    for key, value in extras.items():
+        root[key] = value
+    return root
+
 
 def link(obj, collection_name: str):
     collection = bpy.data.collections.get(collection_name)
@@ -252,14 +319,156 @@ def place(furniture, name, x, y, rotation=0, z=0.0, scale=SCALE, folder=FURNITUR
     return root
 
 
-def box(name, x0, y0, z0, x1, y1, z1, material, collection=STATIC):
+def place_gen(
+    furniture,
+    kind,
+    name,
+    x,
+    y,
+    rotation=0,
+    z=0.0,
+    scale=1.0,
+    collection=STATIC,
+    movable=False,
+    **props,
+):
+    """Ставит процедурную модель центром пятна в (x, y) в метрах."""
+    piece = name if movable is True else movable
+    if piece:
+        collection = MOVABLE
+    parts, low, high = furniture.get_gen(kind)
+    root = link(bpy.data.objects.new(name, None), collection)
+    root.location = (x, y, z)
+    root.rotation_euler.z = math.radians(rotation)
+    root.scale = (scale, scale, scale)
+    if piece:
+        root["movable"] = piece
+    shift = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    for data, matrix in parts:
+        part = link(bpy.data.objects.new(f"{name}_mesh", data), collection)
+        part.parent = root
+        part.matrix_parent_inverse = Matrix.Identity(4)
+        part.matrix_basis = Matrix.Translation(-shift) @ matrix
+    if props:
+        bpy.context.view_layer.update()
+        corners = [part.matrix_world @ Vector(c) for part in root.children for c in part.bound_box]
+        obj = proxy(name, corners, **props)
+        if piece:
+            obj["movable"] = piece
+            bpy.context.view_layer.update()
+            obj.parent = root
+            obj.matrix_parent_inverse = root.matrix_world.inverted()
+    return root
+
+
+def place_lib(
+    furniture,
+    model_name,
+    name,
+    x,
+    y,
+    rotation=0,
+    z=0.0,
+    scale=1.0,
+    collection=STATIC,
+    movable=False,
+    **props,
+):
+    """Ставит модель из art/library/models/*.glb центром пятна в (x, y) в метрах."""
+    piece = name if movable is True else movable
+    if piece:
+        collection = MOVABLE
+    parts, low, high = furniture.get_lib(model_name)
+    root = link(bpy.data.objects.new(name, None), collection)
+    root.location = (x, y, z)
+    root.rotation_euler.z = math.radians(rotation)
+    root.scale = (scale, scale, scale)
+    if piece:
+        root["movable"] = piece
+    shift = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    for data, matrix in parts:
+        part = link(bpy.data.objects.new(f"{name}_mesh", data), collection)
+        part.parent = root
+        part.matrix_parent_inverse = Matrix.Identity(4)
+        part.matrix_basis = Matrix.Translation(-shift) @ matrix
+    if props:
+        bpy.context.view_layer.update()
+        corners = [part.matrix_world @ Vector(c) for part in root.children for c in part.bound_box]
+        obj = proxy(name, corners, **props)
+        if piece:
+            obj["movable"] = piece
+            bpy.context.view_layer.update()
+            obj.parent = root
+            obj.matrix_parent_inverse = root.matrix_world.inverted()
+    return root
+
+
+def group_under(child, parent):
+    """Привязывает объект к родителю без сдвига в мире: лампа едет вместе с тумбой."""
+    bpy.context.view_layer.update()
+    child.parent = parent
+    child.matrix_parent_inverse = parent.matrix_world.inverted()
+
+
+def lamp(name, watts, color, radius, location):
+    """Источник для запекания и его двойник-пустышка: по ней игра ставит такую же лампу."""
+    data = bpy.data.lights.new(name, "POINT")
+    data.energy = watts
+    data.color = hex_to_linear(color)[:3]
+    data.shadow_soft_size = radius
+    source = link(bpy.data.objects.new(name, data), EXTRA)
+    anchor = link(bpy.data.objects.new(f"{name}_anchor", None), EXTRA)
+    source.location = anchor.location = location
+    anchor["light"] = watts
+    anchor["color"] = color
+    return source, anchor
+
+
+def place_fixture(furniture, name, x, y, z):
+    """Люстра отдельно от комнаты: матовый плафон пропускает свет и не даёт тени на потолок."""
+    root = place_gen(furniture, "ceiling_lamp", name, x, y, 0, z=z, collection=EXTRA)
+    for part in root.children:
+        part.visible_shadow = False
+
+
+def curtain(name, x0, x1, z0, z1, material):
+    """Штора волнами: складки расходятся книзу, лицо и изнанка отдельными сторонами."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    columns, rows = 48, 6
+    grid = []
+    for row in range(rows + 1):
+        t = row / rows
+        depth = 0.022 + 0.014 * (1 - t)
+        line = []
+        for col in range(columns + 1):
+            u = col / columns
+            y = DEPTH - 0.09 + math.sin(u * math.tau * 4 + 0.35 * math.sin(t * 3)) * depth
+            line.append(bm.verts.new((x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * t)))
+        grid.append(line)
+    for low, high in zip(grid, grid[1:]):
+        for k in range(columns):
+            bm.faces.new((low[k], low[k + 1], high[k + 1], high[k])).smooth = True
+    bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=0.004)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(material)
+    furniture_gen.smooth_normals(mesh)
+    return link(bpy.data.objects.new(name, mesh), STATIC)
+
+
+def box(name, x0, y0, z0, x1, y1, z1, material, collection=STATIC, bevel=0.0):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for vert in bm.verts:
         vert.co = Vector((x0 if vert.co.x < 0 else x1, y0 if vert.co.y < 0 else y1, z0 if vert.co.z < 0 else z1))
+    if bevel > 0.0:
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=4, profile=0.5, affect="EDGES")
     bm.to_mesh(mesh)
     bm.free()
+    if bevel > 0.0:
+        furniture_gen.smooth_normals(mesh)
     if material:
         mesh.materials.append(material)
     return link(bpy.data.objects.new(name, mesh), collection)
@@ -333,70 +542,193 @@ def build_window(index, a, b, mats):
     z0, z1 = WINDOW_Z
     y0, y1 = DEPTH + 0.04, DEPTH + 0.1
     frame, paint = 0.06, mats["paint"]
-    box(f"window{index}_left", a, y0, z0, a + frame, y1, z1, paint)
-    box(f"window{index}_right", b - frame, y0, z0, b, y1, z1, paint)
-    box(f"window{index}_top", a, y0, z1 - frame, b, y1, z1, paint)
-    box(f"window{index}_bottom", a, y0, z0, b, y1, z0 + frame, paint)
+    box(f"window{index}_left", a, y0, z0, a + frame, y1, z1, paint, bevel=0.012)
+    box(f"window{index}_right", b - frame, y0, z0, b, y1, z1, paint, bevel=0.012)
+    box(f"window{index}_top", a, y0, z1 - frame, b, y1, z1, paint, bevel=0.012)
+    box(f"window{index}_bottom", a, y0, z0, b, y1, z0 + frame, paint, bevel=0.012)
     middle = (a + b) / 2
-    box(f"window{index}_mullion", middle - frame / 2, y0, z0, middle + frame / 2, y1, z1, paint)
-    box(f"window{index}_transom", a, y0, z1 - 0.42, b, y1, z1 - 0.42 + frame, paint)
-    box(f"window{index}_sill", a - 0.06, DEPTH - 0.2, z0 - 0.04, b + 0.06, DEPTH + 0.04, z0, paint)
+    box(f"window{index}_mullion", middle - frame / 2, y0, z0, middle + frame / 2, y1, z1, paint, bevel=0.012)
+    box(f"window{index}_transom", a, y0, z1 - 0.42, b, y1, z1 - 0.42 + frame, paint, bevel=0.012)
+    box(f"window{index}_sill", a + 0.17, DEPTH - 0.2, z0 - 0.04, b - 0.17, DEPTH + 0.04, z0, paint, bevel=0.014)
+    box(f"window{index}_handle", middle - 0.045, y0 - 0.02, (z0 + z1) / 2 - 0.06, middle - 0.025, y0, (z0 + z1) / 2 + 0.06, mats["steel"])
     box(f"window{index}_glass", a, DEPTH + 0.07, z0, b, DEPTH + 0.072, z1, mats["glass"], collection=EXTRA)
 
-    ribs = int((b - a - 0.2) / 0.08)
-    left = middle - ribs * 0.08 / 2
-    for rib in range(ribs):
-        x = left + rib * 0.08
-        box(f"radiator{index}_{rib}", x, DEPTH - 0.14, 0.14, x + 0.06, DEPTH - 0.04, 0.72, mats["enamel"])
+
+def build_bathroom(furniture, mats):
+    """Совмещённый санузел в правом нижнем углу (x = 5.4..WIDTH, y = 0..2.1): ванна, унитаз, раковина."""
+    bx, by = 5.4, 2.1
+    t = 0.09
+    # Перегородки (верхняя глухая + левая с дверным проёмом y = 0.25..1.15, z = 0..2.05)
+    box("bath_wall_n", bx, by - t, 0, WIDTH, by, HEIGHT, mats["wallpaper"])
+    box("bath_tile_n", bx + t, by - t - 0.01, 0, WIDTH, by - t, 2.0, mats["tiles"])
+    box("bath_tile_e", WIDTH - 0.01, 0, 0, WIDTH, by - t, 2.0, mats["tiles"])
+    box("bath_tile_s", bx + t, 0, 0, WIDTH, 0.01, 2.0, mats["tiles"])
+    box("bath_wall_w0", bx, 0, 0, bx + t, 0.25, HEIGHT, mats["wallpaper"])
+    box("bath_wall_w1", bx, 1.15, 0, bx + t, by, HEIGHT, mats["wallpaper"])
+    box("bath_wall_wtop", bx, 0.25, 2.05, bx + t, 1.15, HEIGHT, mats["wallpaper"])
+    # Коллайдеры перегородок, чтобы игрок входил только в проём
+    proxy("bath_wall_n", [Vector((bx, by - t, 0)), Vector((WIDTH, by, HEIGHT))], collider=True)
+    proxy("bath_wall_w0", [Vector((bx, 0, 0)), Vector((bx + t, 0.25, HEIGHT))], collider=True)
+    proxy("bath_wall_w1", [Vector((bx, 1.15, 0)), Vector((bx + t, by, HEIGHT))], collider=True)
+
+    # Сантехника из HD-библиотеки
+    place_lib(furniture, "bathtub_hd", "bathtub", WIDTH - 0.42, 1.22, 90, collider=True)
+    place_lib(furniture, "toilet_hd", "toilet", bx + 0.48, by - 0.40, 180, collider=True)
+    place_lib(furniture, "sink_bath_hd", "sinkBath", bx + 0.50, 0.30, 0, collider=True)
+
+    # Свет в санузле
+    lamp_z = HEIGHT - furniture.height_gen("ceiling_lamp")
+    place_fixture(furniture, "lampBathCeiling", (bx + WIDTH) / 2, by / 2, lamp_z)
+    lamp("lamp_bath", 60, "#fff4e6", 0.12, ((bx + WIDTH) / 2, by / 2, lamp_z - 0.1))
 
 
 def build_furniture(furniture, mats):
-    place(furniture, "bedSingle", GAP + 0.55, DEPTH - GAP - 1.07, 0, collider=True, interact="bed")
-    place(furniture, "cabinetBedDrawerTable", 1.55, DEPTH - GAP - 0.3, 0, collider=True)
-    place(furniture, "lampRoundTable", 1.55, DEPTH - GAP - 0.3, 0, z=furniture.height("cabinetBedDrawerTable"))
+    place_lib(
+        furniture,
+        "old_bed",
+        "bedSingle",
+        GAP + 0.58,
+        DEPTH - GAP - 1.07,
+        180,
+        movable=True,
+        collider=True,
+        interact="bed",
+    )
+    nightstand = place_lib(
+        furniture,
+        "nightstand_hd",
+        "cabinetBedDrawerTable",
+        1.55,
+        DEPTH - GAP - 0.3,
+        180,
+        movable=True,
+        collider=True,
+        interact="shelf",
+    )
+    table_lamp_z = 0.60
+    table_lamp = place_gen(
+        furniture,
+        "table_lamp",
+        "lampRoundTable",
+        1.55,
+        DEPTH - GAP - 0.3,
+        0,
+        z=table_lamp_z,
+        movable="cabinetBedDrawerTable",
+    )
+    group_under(table_lamp, nightstand)
+    # Лампа переезжает с тумбой, поэтому её света нет в карте: только лампа в игре.
+    bedside = lamp("lamp_bedside", 28, "#ffbe7b", 0.08, (1.55, DEPTH - GAP - 0.3, table_lamp_z + 0.34))
+    for obj in bedside:
+        group_under(obj, nightstand)
 
     desk_x, desk_y = 4.75, DEPTH - 0.55
-    place(furniture, "desk", desk_x, desk_y, 0, collider=True)
-    place(furniture, "laptop", desk_x, desk_y - 0.05, 0, z=furniture.height("desk"), interact="laptop")
-    place(furniture, "chairDesk", desk_x, desk_y - 0.75, 180, collider=True)
-    place(furniture, "pottedPlant", 2.85, DEPTH - 0.12, 0, z=WINDOW_Z[0])
+    desk_root = place_lib(furniture, "desk_hd", "desk", desk_x, desk_y, 180, movable=True, collider=True)
+    desk_top_z = 0.76
+    place_prop(furniture, "laptop_hd", "laptop", desk_x, desk_y - 0.05, desk_top_z, 180, mass=1.8, use="laptop")
+    place_prop(furniture, "book_red_hd", "bookRed", desk_x - 0.45, desk_y - 0.12, desk_top_z, 12, mass=0.6)
+    place_prop(furniture, "book_blue_hd", "bookBlue", desk_x - 0.45, desk_y - 0.12, desk_top_z + 0.037, -8, mass=0.4)
+    place_prop(furniture, "mug_hd", "mug", desk_x + 0.42, desk_y - 0.08, desk_top_z, 40, mass=0.3)
+    desk_lamp = place_gen(
+        furniture,
+        "desk_lamp",
+        "lampDesk",
+        desk_x - 0.55,
+        desk_y + 0.18,
+        20,
+        z=desk_top_z,
+        movable="desk",
+    )
+    group_under(desk_lamp, desk_root)
+    place_lib(
+        furniture,
+        "chair_hd",
+        "chairDesk",
+        desk_x,
+        desk_y - 0.75,
+        0,
+        movable=True,
+        collider=True,
+    )
+    place_lib(furniture, "plant_hd", "pottedPlant", 2.85, DEPTH - 0.12, 0, z=WINDOW_Z[0])
+    for index, (a, b) in enumerate(WINDOWS):
+        place_lib(furniture, "radiator_hd", f"radiator_{index}", (a + b) / 2, DEPTH - 0.10, 0, z=0.14)
+    place_lib(furniture, "shelf_wall_hd", "wallShelf", 0.15, 4.9, -90, z=1.55)
+
+    # Шторы и карнизы на обоих окнах.
+    for index, (a, b) in enumerate(WINDOWS):
+        box(f"curtain_rod_{index}", a - 0.25, DEPTH - 0.11, WINDOW_Z[1] + 0.05, b + 0.25, DEPTH - 0.08, WINDOW_Z[1] + 0.08, mats["dark"])
+        top = WINDOW_Z[1] + 0.05
+        curtain(f"curtain_l_{index}", a - 0.22, a + 0.16, 0.08, top, mats["curtain"])
+        curtain(f"curtain_r_{index}", b - 0.16, b + 0.22, 0.08, top, mats["curtain"])
+
+    # Настенный ковёр над диваном (классика съёмной квартиры).
+    box("wall_carpet_trim", 0.0, 1.3, 1.15, 0.014, 3.3, 2.22, mats["frame"])
+    box("wall_carpet", 0.014, 1.35, 1.2, 0.024, 3.25, 2.17, mats["wallcarpet"])
+
+    # Рамы с постерами над зоной отдыха и у рабочего стола.
+    box("frame_bed", 0.0, 3.45, 1.35, 0.018, 4.25, 1.95, mats["frame"])
+    box("poster_bed", 0.018, 3.5, 1.4, 0.025, 4.2, 1.9, mats["poster_a"])
+    box("poster_bed_inner", 0.025, 3.65, 1.55, 0.032, 4.05, 1.75, mats["poster_b"])
+    box("frame_desk", 3.55, DEPTH - 0.025, 1.35, 4.05, DEPTH, 1.9, mats["frame"])
+    box("poster_desk", 3.6, DEPTH - 0.03, 1.4, 4.0, DEPTH - 0.018, 1.85, mats["poster_b"])
 
     y = DEPTH - GAP
-    for name in ("kitchenFridge", "kitchenSink", "kitchenCabinet", "kitchenStove"):
-        _, low, high = furniture.get(name)
-        width, depth = (high.x - low.x) * SCALE, (high.y - low.y) * SCALE
-        props = {"collider": True}
-        if name == "kitchenFridge":
-            props["interact"] = "fridge"
-        place(furniture, name, WIDTH - GAP - depth / 2, y - width / 2, -90, **props)
-        if name != "kitchenFridge":
-            place(furniture, "kitchenCabinetUpper", WIDTH - GAP - 0.21, y - width / 2, -90, z=1.5)
+    kitchen_row = (
+        ("fridge", "kitchenFridge", {"collider": True, "interact": "fridge"}),
+        ("kitchen_sink", "kitchenSink", {"collider": True}),
+        ("kitchen_cabinet", "kitchenCabinet", {"collider": True}),
+        ("kitchen_stove", "kitchenStove", {"collider": True}),
+    )
+    for kind, name, props in kitchen_row:
+        _, low, high = furniture.get_gen(kind)
+        width, depth = high.x - low.x, high.y - low.y
+        place_gen(furniture, kind, name, WIDTH - GAP - depth / 2, y - width / 2, 90, **props)
+        if kind != "fridge":
+            place_gen(furniture, "kitchen_upper", "kitchenCabinetUpper", WIDTH - GAP - 0.21, y - width / 2, 90, z=1.5)
         y -= width
     box("backsplash", WIDTH - 0.012, y, 0.8, WIDTH, DEPTH - GAP - 0.82, 1.5, mats["tiles"])
-    place(furniture, "trashcan", WIDTH - 0.35, y - 0.35, 0, collider=True)
+    place_gen(furniture, "trashcan", "trashcan", WIDTH - 0.35, y - 0.35, 0, collider=True)
 
-    place(furniture, "rugRectangle", 1.9, 2.3, 90)
-    place(furniture, "loungeSofa", GAP + 0.4, 2.3, 90, collider=True)
-    place(furniture, "tableCoffee", 1.55, 2.3, 90, collider=True)
-    place(furniture, "cabinetTelevision", 3.3, 2.3, -90, collider=True)
-    place(furniture, "televisionVintage", 3.3, 2.3, -90, z=furniture.height("cabinetTelevision"))
+    place_gen(furniture, "rug", "rugRectangle", 1.9, 2.3, 90)
+    place_lib(furniture, "sofa_hd", "loungeSofa", GAP + 0.45, 2.3, -90, movable=True, collider=True)
+    console = place_lib(
+        furniture,
+        "tv_console_hd",
+        "cabinetTelevision",
+        3.3,
+        2.3,
+        90,
+        movable=True,
+        collider=True,
+    )
+    television = place_lib(
+        furniture,
+        "tv_hd",
+        "televisionVintage",
+        3.3,
+        2.3,
+        90,
+        z=0.59,
+        movable="cabinetTelevision",
+    )
+    group_under(television, console)
 
-    place(furniture, "coatRackStanding", 2.25, 0.4, 0, collider=True)
-    place(furniture, "rugDoormat", (DOOR[0] + DOOR[1]) / 2, 0.55, 0)
-    place(furniture, "doorwayFront", (DOOR[0] + DOOR[1]) / 2, 0.0, 0, interact="door")
-    box_height = furniture.height("cardboardBoxClosed")
-    for x, y_, z in ((WIDTH - 0.4, 0.4, 0), (WIDTH - 0.85, 0.4, 0), (WIDTH - 0.4, 0.4, box_height)):
-        place(furniture, "cardboardBoxClosed", x, y_, 20 * (z > 0), z=z, collider=True)
-    place(furniture, "cardboardBoxOpen", WIDTH - 0.45, 0.9, 20, collider=True)
+    place_gen(furniture, "rack", "coatRackStanding", 2.25, 0.4, 0, collider=True)
+    place_gen(furniture, "doormat", "rugDoormat", (DOOR[0] + DOOR[1]) / 2, 0.55, 0)
+    place_gen(furniture, "door", "doorwayFront", (DOOR[0] + DOOR[1]) / 2, 0.0, 0, interact="door")
+    box_height = furniture.height_gen("cardboard_box")
+    for index, (x, y_, z) in enumerate(((4.5, 0.4, 0), (4.95, 0.4, 0), (4.5, 0.4, box_height))):
+        place_prop(
+            furniture, "cardboard_box", f"cardboardBox{index}", x, y_, z, 20 * (z > 0), mass=2.0, lib=False
+        )
 
-    lamp_z = HEIGHT - furniture.height("lampSquareCeiling")
+    build_bathroom(furniture, mats)
+
+    lamp_z = HEIGHT - furniture.height_gen("ceiling_lamp")
     for x, y_ in ((2.0, 2.3), (5.2, 3.6)):
-        place(furniture, "lampSquareCeiling", x, y_, 0, z=lamp_z)
-        light = bpy.data.lights.new(f"lamp_{x}", "POINT")
-        light.energy = 60
-        light.color = hex_to_linear("#ffd9a8")[:3]
-        light.shadow_soft_size = 0.15
-        link(bpy.data.objects.new(f"lamp_{x}", light), EXTRA).location = (x, y_, lamp_z - 0.1)
+        place_fixture(furniture, "lampSquareCeiling", x, y_, lamp_z)
+        lamp(f"lamp_{x}", 120, "#ffe8cc", 0.15, (x, y_, lamp_z - 0.1))
 
 
 def build_outside(furniture, mats):
@@ -415,14 +747,14 @@ def setup_world(scene):
     world.use_nodes = True
     background = world.node_tree.nodes["Background"]
     background.inputs["Color"].default_value = hex_to_linear(SKY)
-    background.inputs["Strength"].default_value = 1.6
+    background.inputs["Strength"].default_value = 2.6
 
     sun = bpy.data.lights.new("sun", "SUN")
-    sun.energy = 3.5
-    sun.angle = math.radians(3)
-    sun.color = hex_to_linear("#fff0dc")[:3]
+    sun.energy = 4.2
+    sun.angle = math.radians(2.5)
+    sun.color = hex_to_linear("#ffe2bd")[:3]
     sun_obj = link(bpy.data.objects.new("sun", sun), EXTRA)
-    sun_obj.rotation_euler = (math.radians(58), 0, math.radians(200))
+    sun_obj.rotation_euler = (math.radians(46), 0, math.radians(205))
 
     for index, (a, b) in enumerate(WINDOWS):
         portal = bpy.data.lights.new(f"portal{index}", "AREA")
@@ -498,7 +830,12 @@ def box_project_uv(room):
     bm.from_mesh(room.data)
     bm.normal_update()
     layer = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    ph_materials = {
+        index for index, mat in enumerate(room.data.materials) if mat and mat.get("ph")
+    }
     for face in bm.faces:
+        if face.material_index in ph_materials:
+            continue
         n = face.normal
         axis = max(range(3), key=lambda i: abs(n[i]))
         for loop in face.loops:
@@ -525,7 +862,55 @@ def lightmap_uv(room):
     room.data.uv_layers["UVMap"].active_render = True
 
 
+def denoise(pixels: np.ndarray) -> np.ndarray:
+    """Убирает зерно запекания через OpenImageDenoise: для bake его нет, поэтому через композитор."""
+    source = bpy.data.images.new("lightmap_noisy", LIGHTMAP_SIZE, LIGHTMAP_SIZE, float_buffer=True, alpha=False)
+    rgba = np.ones((pixels.shape[0], 4), dtype=np.float32)
+    rgba[:, :3] = pixels
+    source.pixels.foreach_set(rgba.ravel())
+    source.update()
+    source.pack()
+
+    scene = bpy.data.scenes.new("denoise")
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = scene.render.resolution_y = LIGHTMAP_SIZE
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "OPEN_EXR"
+    scene.render.image_settings.color_depth = "32"
+    camera = bpy.data.objects.new("denoise_cam", bpy.data.cameras.new("denoise_cam"))
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    tree = bpy.data.node_groups.new("denoise", "CompositorNodeTree")
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    scene.compositing_node_group = tree
+    image_node = tree.nodes.new("CompositorNodeImage")
+    image_node.image = source
+    filter_node = tree.nodes.new("CompositorNodeDenoise")
+    output = tree.nodes.new("NodeGroupOutput")
+    tree.links.new(image_node.outputs["Image"], filter_node.inputs["Image"])
+    tree.links.new(filter_node.outputs["Image"], output.inputs[0])
+
+    path = Path(tempfile.gettempdir()) / "home_lightmap_denoised.exr"
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True, scene=scene.name)
+    result = bpy.data.images.load(str(path))
+    clean = np.array(result.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :3]
+    if clean.shape != pixels.shape or not 0.8 < clean.mean() / pixels.mean() < 1.25:
+        raise RuntimeError(f"шумоподавление испортило карту: {clean.shape}, {clean.mean()} / {pixels.mean()}")
+    bpy.data.images.remove(result)
+    bpy.data.images.remove(source)
+    bpy.data.scenes.remove(scene)
+    bpy.data.node_groups.remove(tree)
+    bpy.data.objects.remove(camera)
+    path.unlink()
+    return np.maximum(clean, 0.0)
+
+
 def bake_lightmap(room) -> float:
+    """Карта света без прямого света ламп: его в игре дают настоящие лампы с тенями.
+
+    Запекаются два прохода, всё освещение и только прямой свет ламп, второй вычитается.
+    """
     image = bpy.data.images.new("lightmap_bake", LIGHTMAP_SIZE, LIGHTMAP_SIZE, float_buffer=True, alpha=False)
     nodes_added = []
     for index, mat in enumerate(room.data.materials):
@@ -541,17 +926,49 @@ def bake_lightmap(room) -> float:
     scene = bpy.context.scene
     bake = scene.render.bake
     bake.use_pass_direct, bake.use_pass_indirect, bake.use_pass_color = True, True, False
-    bake.margin = 6
+    bake.margin = 16
     bpy.ops.object.select_all(action="DESELECT")
     room.select_set(True)
     bpy.context.view_layer.objects.active = room
+    movable = bpy.data.collections.get(MOVABLE)
+    hidden = []
+    if movable is not None:
+        for obj in [*movable.all_objects, bpy.data.objects["lamp_bedside"]]:
+            if not obj.hide_render:
+                obj.hide_render = True
+                hidden.append(obj)
     print("[home] запекаю свет…")
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="Lightmap", margin=6)
+
+    def bake_pass(passes: set) -> np.ndarray:
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, uv_layer="Lightmap", margin=16)
+        return np.array(image.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :3]
+
+    pixels = bake_pass({"DIRECT", "INDIRECT"})
+    daylight = [obj for obj in bpy.data.objects if obj.type == "LIGHT" and obj.data.type != "POINT"]
+    background = scene.world.node_tree.nodes["Background"].inputs["Strength"]
+    glowing = [
+        (mat.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"], mat)
+        for mat in room.data.materials
+        if mat.node_tree.nodes.get("Principled BSDF")
+    ]
+    saved = [(socket, socket.default_value) for socket, _ in glowing] + [(background, background.default_value)]
+    for obj in daylight:
+        obj.hide_render = True
+    for socket, _ in saved:
+        socket.default_value = 0.0
+    lamps_only = bake_pass({"DIRECT"})
+    for obj in daylight:
+        obj.hide_render = False
+    for socket, value in saved:
+        socket.default_value = value
+    print(f"[home] среднее: всё {pixels.mean():.3f}, прямой свет ламп {lamps_only.mean():.3f}")
+    pixels = denoise(np.maximum(pixels - lamps_only, 0.0))
+    for obj in hidden:
+        obj.hide_render = False
 
     for mat, node in nodes_added:
         mat.node_tree.nodes.remove(node)
 
-    pixels = np.array(image.pixels[:], dtype=np.float32).reshape(-1, 4)[:, :3]
     scale = float(np.percentile(pixels, 99.5)) or 1.0
     encoded = np.clip(pixels / scale, 0, 1) ** (1 / 2.2)
     out = bpy.data.images.new("home_lightmap", LIGHTMAP_SIZE, LIGHTMAP_SIZE, alpha=False)
@@ -644,4 +1061,5 @@ def main():
         render_preview(Path(args[args.index("--preview") + 1]))
 
 
-main()
+if __name__ == "__main__":
+    main()

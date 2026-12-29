@@ -15,6 +15,10 @@ const MARGIN := 16
 const PHONE_BUTTON_HEIGHT := 52
 const HOME_MODEL := "res://assets/interiors/home.glb"
 const HOME_LIGHTMAP := "res://assets/interiors/home_lightmap.png"
+const LOADING_TEXT := "Поднимаемся на пятый этаж…"
+
+## Квартира остаётся в памяти до конца игры: повторный вход без загрузки.
+static var _home_cache: Dictionary[String, Resource] = {}
 
 var _hud := Hud.new()
 var _map := CityMap.new()
@@ -28,6 +32,7 @@ var _toast_id := 0
 var _interior: InteriorView
 var _overlay: HomeOverlay
 var _cinematic := false
+var _entering := false
 
 
 func _ready() -> void:
@@ -85,6 +90,7 @@ func _ready() -> void:
 	Game.guest_arrived.connect(_meet_guest)
 	_select(Game.state.location)
 	Game.running = true
+	_request_home()
 
 
 func _exit_tree() -> void:
@@ -143,11 +149,61 @@ func _refresh(state: GameState) -> void:
 	_update_phone_button(state)
 
 
+func _home_files() -> Array[String]:
+	var body: String = Appearance.look(Game.state.appearance).model
+	return [HOME_MODEL, HOME_LIGHTMAP, InteriorView.MOTIONS, body]
+
+
+## Квартира грузится в фоне, пока игрок смотрит на карту города.
+func _request_home() -> void:
+	for path in _home_files():
+		if not _home_cache.has(path):
+			ResourceLoader.load_threaded_request(path)
+
+
+func _home_loaded() -> bool:
+	for path in _home_files():
+		if _home_cache.has(path):
+			continue
+		match ResourceLoader.load_threaded_get_status(path):
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+			ResourceLoader.THREAD_LOAD_LOADED:
+				_home_cache[path] = ResourceLoader.load_threaded_get(path)
+	return true
+
+
+## Если загрузка ещё идёт, вместо зависшего окна виден экран ожидания.
+func _wait_home() -> void:
+	if _home_loaded():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = FADE_LAYER
+	add_child(layer)
+	var curtain := ColorRect.new()
+	curtain.color = Color.BLACK
+	layer.add_child(curtain)
+	curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var text := UI.label(LOADING_TEXT, 28)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	curtain.add_child(text)
+	text.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	while not _home_loaded():
+		await get_tree().process_frame
+	layer.queue_free()
+
+
 func _enter_home() -> void:
+	if _entering or _interior != null:
+		return
 	var away := Game.state.location != GameState.HOME
 	if away and not Game.act({type = "travel", building_id = GameState.HOME}):
 		return
 	_set_phone(false)
+	_entering = true
+	await _wait_home()
+	_entering = false
 	var hero := Appearance.look(Game.state.appearance)
 	_interior = InteriorView.new(HOME_MODEL, HOME_LIGHTMAP, hero)
 	_overlay = HomeOverlay.new(_interior)

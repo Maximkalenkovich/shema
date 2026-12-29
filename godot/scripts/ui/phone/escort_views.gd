@@ -20,9 +20,7 @@ static func card(state: GameState, companion: Dictionary, at_home: bool) -> Pane
 	var hint := UI.label(_hint(companion, at_home), 13, UI.MUTED)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(hint)
-	var action := {
-		type = "call_escort" if at_home else "visit_escort", companion_id = companion.id
-	}
+	var action := {type = "call_escort" if at_home else "visit_escort", companion_id = companion.id}
 	footer.add_child(
 		UI.button(
 			"Позвать" if at_home else "Провести вечер",

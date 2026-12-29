@@ -332,6 +332,8 @@ func _add_light() -> void:
 	light.light_color = LIGHT_COLOR
 	light.light_energy = light_energy
 	light.omni_range = LIGHT_RANGE
+	# Только персонажи и подвижная мебель: на стенах был бы виден ползущий ореол.
+	light.light_cull_mask = RoomLighting.LAYER_DYNAMIC
 	light.position = Vector3(0, _height * 0.85, LIGHT_FORWARD)
 	add_child(light)
 

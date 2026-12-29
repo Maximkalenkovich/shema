@@ -13,7 +13,6 @@ const COMMENT_RATE := 0.006
 const MAX_COMMENTS := 40
 const MAX_POSTS := 60
 
-
 ## Черновики берут свой генератор: перебор текстов в редакторе не должен сдвигать
 ## сохраняемый state.rng и менять исходы действий.
 static var _draft_rng := RandomNumberGenerator.new()

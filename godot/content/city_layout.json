@@ -1,0 +1,44 @@
+{
+  "cols": 18,
+  "rows": 14,
+  "districts": [
+    {"id": "strip", "name": "Неон-стрип", "style": "strip", "cols": [3, 12], "rows": [0, 2], "ground": "#8d8791"},
+    {"id": "beach", "name": "Венеция-Бич", "style": "beach", "cols": [0, 2], "rows": [0, 9], "ground": "#b9ad92"},
+    {"id": "city", "name": "Сити", "style": "towers", "cols": [6, 11], "rows": [3, 8], "ground": "#8f959c"},
+    {"id": "east", "name": "Ист-Сайд", "style": "houses", "cols": [12, 17], "rows": [0, 7], "ground": "#7f9258"},
+    {"id": "industrial", "name": "Промзона и порт", "style": "industrial", "cols": [11, 17], "rows": [8, 13], "ground": "#8a857b"},
+    {"id": "outskirts", "name": "Окраина", "style": "panel", "cols": [0, 10], "rows": [10, 13], "ground": "#83945f"},
+    {"id": "center", "name": "Центр", "style": "center", "cols": [3, 10], "rows": [3, 9], "ground": "#999a94"}
+  ],
+  "hills": {"name": "Холмы Схемавуда", "anchor": [700, 90, -330]},
+  "parks": [[4, 8], [9, 9], [7, 5], [2, 11], [7, 12], [13, 5], [16, 2], [1, 3]],
+  "buildings": {
+    "home": {"block": [4, 11], "lots": [0, 1, 3, 1], "size": [56, 15, 12], "color": "#d9b48f", "style": 1},
+    "courier": {"block": [13, 9], "lots": [0, 0, 3, 2], "size": [54, 13, 32], "color": "#e8a25c", "style": 2},
+    "shawarma": {"block": [6, 10], "lots": [1, 1, 1, 1], "size": [12, 5, 9], "color": "#ffd45e", "style": 3},
+    "bar": {"block": [5, 2], "lots": [1, 1, 1, 1], "size": [18, 11, 17], "color": "#8c3f35", "style": 3},
+    "okno": {"block": [4, 4], "lots": [0, 1, 3, 1], "size": [52, 18, 17], "color": "#d8d2c4", "style": 1},
+    "club": {"block": [8, 1], "lots": [0, 0, 3, 2], "size": [44, 20, 30], "color": "#3a2352", "style": 3},
+    "restaurant": {"block": [0, 5], "lots": [0, 0, 2, 2], "size": [32, 12, 26], "color": "#f0e2c6", "style": 0},
+    "mall": {"block": [5, 6], "lots": [0, 0, 3, 2], "size": [58, 24, 36], "color": "#f3c3d5", "style": 3},
+    "autosalon": {"block": [14, 3], "lots": [0, 0, 3, 2], "size": [46, 10, 26], "color": "#d5e4f2", "style": 0},
+    "bank": {"block": [9, 6], "lots": [0, 0, 3, 2], "size": [34, 205, 32], "color": "#8fd9b5", "style": 0}
+  },
+  "signs": {
+    "home": ["ДОМ 13", "#ffd9a0"],
+    "courier": ["ГОЛОДНЫЙ", "#ff8a3c"],
+    "shawarma": ["ШАУРМА", "#ffd23c"],
+    "bar": ["СТАКАН", "#ff5a4a"],
+    "okno": ["ЕДИНОЕ ОКНО", "#9fc4ff"],
+    "club": ["НЕОН", "#ff3ce0"],
+    "restaurant": ["ИКРА", "#ffb060"],
+    "mall": ["ГАЛЕРЕЯ ПОНТОВ", "#ff6fae"],
+    "autosalon": ["ТАЧКИ", "#58b8ff"],
+    "bank": ["КОПИЛКА", "#5cffa6"]
+  },
+  "ads": [
+    "КАЗИНО 777", "КРЕДИТ\nЗА 5 МИНУТ", "ГОЛУБЬ\nМЫ ВСЁ ЧИТАЕМ", "СТАНЬ\nМИЛЛИОНЕРОМ", "КУРС ПО КУРСАМ",
+    "ШАУРМА 24/7", "ВЛОЖИСЬ\nВО ЧТО-НИБУДЬ", "ЛАКШЕРИ\nВ РАССРОЧКУ", "ТЫ ДОСТОИН\nБОЛЬШЕГО ДОЛГА", "УСПЕХ\nСКИДКА 40%",
+    "НЕ ПИРАМИДА", "ПРОДАМ ГАРАЖ"
+  ]
+}

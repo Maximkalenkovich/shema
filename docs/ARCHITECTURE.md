@@ -9,6 +9,7 @@ UI (scripts/ui)  ──Game.act(action)──▶  Game (автозагрузка
        ▲                                     │
        └──── сигналы state_changed и др. ────┘
 3D (scripts/interior) — квартира и кат-сцены, данные берёт из core (Appearance, Escort)
+3D (scripts/city) — живой город под картой, про игру не знает: время и метки ставит CityMap
 ```
 
 - **core** — вся логика игры. Только `RefCounted` и статические функции: ни узлов, ни сцен, ни
@@ -57,6 +58,16 @@ godot/
       actor.gd              персонаж из glb: рост, части, текстуры, перенос анимаций
       date_scene.gd         кат-сцена свидания от первого лица: стадии, камера, субтитры
       guest_motion.gd       движения гостьи поверх анимации: бёдра, наклон, взгляд на героя
+    city/                   город целиком строится кодом при запуске
+      city_layout.gd        CityLayout: план из city_layout.json, районы, участки, выбор лучом
+      city_builder.gd       CityBuilder: застройка по стилям районов, вывески, фонари
+      city_scenery.gd       CityScenery: океан, холмы, пляж, пирс, эстакады, порт
+      city_traffic.gd       CityTraffic: маршруты людей и машин, расписание толпы
+      city_sky.gd           CitySky: солнце, луна, дымка, сила ночных огней
+      city_view.gd          CityView: сборка, камера, ход суток, рамки зданий
+      city_cars.gd          CityCars: кузова, подробные вблизи и простые издалека
+      city_plants.gd        CityPlants: деревья и пальмы с фото листьев
+      city_batches.gd, city_meshes.gd, mesh_maker.gd   модели и их пакетная отрисовка
     ui/
       ui.gd                 UI: общие цвета, тема и конструкторы элементов
       screens/              полноэкранные: старт, редактор героя
@@ -110,7 +121,8 @@ docs/                       геймдизайн и эта документац�
 | Файл | Что внутри | Кто читает |
 |---|---|---|
 | `places.json` | места для трат: цена и эффекты | `Content.place` |
-| `city.json` | здания на карте и места в них; сетка города для `city.py` | `Content.building`, `tools/blender/city.py` |
+| `city.json` | здания на карте и места в них | `Content.building` |
+| `city_layout.json` | план города: районы, парки, участки и вид зданий, вывески, реклама | `CityLayout` |
 | `messages.json` | имена жертв, жалобы, сообщения фанатов | `Channel` |
 | `dialogs.json` | контакты и диалоги: реплики, ответы, `effects` | `Messenger` |
 | `posts.json` | шаблоны постов, реакции, комментарии, темы чужих каналов | `Posts`, `Feeds` |
@@ -129,9 +141,8 @@ docs/                       геймдизайн и эта документац�
   Затем строка в `Actions._run` (handlers), время в `Actions.DURATIONS` и тест в `tests/`. UI
   вызывает `Game.act({type = "x", ...})`.
 - **Место для трат.** Запись в `places.json` и её id в `places` здания в `city.json`.
-- **Здание на карте.** Запись в `city.json`, потом пересобрать карту:
-  `blender -b --factory-startup --python tools/blender/city.py`. Получатся `assets/city/city.jpg`
-  и `hotspots.json`.
+- **Здание на карте.** Запись в `city.json`, затем участок в `buildings` и вывеска в `signs`
+  в `city_layout.json`. Ошибки поймает `tests/test_city.gd`.
 - **Диалог.** Запись в `dialogs.json`. Запускает его `Messenger.start_dialog(state, chat, id)`.
 - **Приложение телефона.** Строка в `Phone.APPS` и ветка `_add_<id>` в `phone.gd`. Экраны
   складываются в отдельный `*_views.gd` рядом.
@@ -145,11 +156,23 @@ docs/                       геймдизайн и эта документац�
      из `DateScene.STAGES`.
   4. Проверит `test_date_cast_is_complete`.
 
+## Город
+
+Людей и машины двигают шейдеры `shaders/city/people` и `traffic.gdshaderinc`: маршрут лежит в
+данных экземпляра MultiMesh, процессор на них не тратится. Общие для всех шейдеров часы, сила
+ночи и густота толпы — глобальные параметры `city_*` из `project.godot`, их ставит `CityView`.
+Повторы, которые надо менять вместе: цикл светофора (`CityTraffic.CYCLE`,
+`traffic.gdshaderinc`, `solid.gdshader`), размеры улиц (`CityLayout`, `ground.gdshader`) и
+высота этажа (`CityBuilder.FLOOR_HEIGHT`, `facade.gdshader`).
+
+Фото-фасады лежат слоями в `facade_*.jpg`. Их собирает `python tools/city_textures.py` из
+материалов ambientCG и печатает сетку окон для `GRID` в `facade.gdshader`.
+
 ## Ассеты и инструменты (tools/blender)
 
 | Скрипт | Что делает | Результат |
 |---|---|---|
-| `city.py` | рендер карты города из Kenney City Kit по `content/city.json` | `assets/city/city.jpg`, `hotspots.json` |
+| `city.py` | старая плоская карта, игрой больше не используется | `assets/city/city.jpg`, `hotspots.json` |
 | `interior_home.py` | квартира, запекание света, экспорт | `assets/interiors/home.glb`, `home_lightmap.png` |
 | `human.py` | персонаж MakeHuman через MPFB2 по `art/characters/*.json` | `assets/characters/human/*.glb`, скины |
 
